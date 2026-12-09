@@ -37,7 +37,7 @@
    ========================================================= */
 
 /** Bump to invalidate every cached file on the next activate. */
-const CACHE_VERSION = "v26";
+const CACHE_VERSION = "v28";
 
 const SHELL_CACHE = `trustx-shell-${CACHE_VERSION}`;
 const VENDOR_CACHE = `trustx-vendor-${CACHE_VERSION}`;
@@ -107,6 +107,7 @@ const SHELL_FILES = [
   "js/firebase.js",
   "js/image-receipt.js",
   "js/ledger.js",
+  "js/milestones.js",
   "js/pwa.js",
   "js/quota.js",
   "js/read-cache.js",

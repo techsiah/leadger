@@ -26,6 +26,14 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { shiftDayKey, monthBounds } from "../js/calendar.js";
+import {
+  MILESTONE_STEP_PAISE,
+  MILESTONE_STEP_RUPEES,
+  milestoneLevelForPaise,
+  detectCrossedMilestones,
+  nextMilestoneInfo,
+  evaluateTodayPaymentMilestone,
+} from "../js/milestones.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -556,4 +564,44 @@ test("the stepper always returns a valid date key", () => {
       assert.match(shiftDayKey(key, step), /^\d{4}-\d{2}-\d{2}$/, `${key} ${step}`);
     }
   }
+});
+
+test("payment milestones step cleanly at every ₹500 boundary", () => {
+  assert.equal(MILESTONE_STEP_PAISE, 50000);
+  assert.equal(MILESTONE_STEP_RUPEES, 500);
+
+  assert.equal(milestoneLevelForPaise(0), 0);
+  assert.equal(milestoneLevelForPaise(49900), 0);
+  assert.equal(milestoneLevelForPaise(50000), 500);
+  assert.equal(milestoneLevelForPaise(99900), 500);
+  assert.equal(milestoneLevelForPaise(100000), 1000);
+  assert.equal(milestoneLevelForPaise(153100), 1500);
+  assert.equal(milestoneLevelForPaise(200000), 2000);
+
+  assert.deepEqual(detectCrossedMilestones(49900, 0), { highestRupees: 0, crossed: [] });
+  assert.deepEqual(detectCrossedMilestones(52000, 0), { highestRupees: 500, crossed: [500] });
+  assert.deepEqual(detectCrossedMilestones(153100, 500), {
+    highestRupees: 1500,
+    crossed: [1000, 1500],
+  });
+  assert.deepEqual(detectCrossedMilestones(153100, 1500), { highestRupees: 1500, crossed: [] });
+  assert.deepEqual(detectCrossedMilestones(200000, 1500), { highestRupees: 2000, crossed: [2000] });
+
+  assert.deepEqual(nextMilestoneInfo(153100), {
+    currentRupees: 1500,
+    nextRupees: 2000,
+    remainingPaise: 46900,
+    pct: 6,
+  });
+
+  const hits = [];
+  const res = evaluateTodayPaymentMilestone({
+    dateKey: "2026-12-09",
+    paidPaise: 105000,
+    isInitialBaseline: false,
+    onMilestone: (e) => hits.push(e),
+  });
+  assert.deepEqual(res, { crossed: [500, 1000], highestRupees: 1000 });
+  assert.equal(hits.length, 1);
+  assert.equal(hits[0].rupees, 1000);
 });

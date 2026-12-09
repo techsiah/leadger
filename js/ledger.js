@@ -722,6 +722,66 @@ export async function fetchTodaySummary(dateKey = todayKolkata(), { force = fals
 }
 
 /**
+ * Subscribe to a single day's head document in real time (1 read on open,
+ * 1 read only when a sale or close updates that day's counters).
+ *
+ * Returns a synchronous unsubscribe function even though the bridge resolves
+ * asynchronously.
+ */
+export function subscribeDayHead(dateKey, onChange, onError) {
+  if (!isValidDateKey(dateKey)) return () => {};
+  let active = true;
+  let unsub = null;
+  let initial = true;
+
+  bridge()
+    .then((b) => {
+      if (!active) return;
+      const fs = b.firestore;
+      unsub = fs.onSnapshot(
+        headRef(fs, b.db, dateKey),
+        (snap) => {
+          if (!active) return;
+          const data = snap.exists() ? snap.data() || {} : null;
+          if (!initial) {
+            headCache.dropPrefix(`head:${dateKey}`);
+            monthCache.dropPrefix(`month:${dateKey.slice(0, 7)}`);
+          }
+          const isInitial = initial;
+          initial = false;
+          noteReads(readsForQuery(snap.exists() ? 1 : 0));
+          if (typeof onChange === "function") {
+            onChange({
+              exists: snap.exists(),
+              initial: isInitial,
+              dateKey,
+              state: data ? data.state : null,
+              counters: data && data.counters ? data.counters : emptyCounters(),
+            });
+          }
+        },
+        (err) => {
+          if (!active) return;
+          if (typeof onError === "function") onError(err);
+          else console.warn("[trustx-ledger] day head listener:", err);
+        }
+      );
+    })
+    .catch((err) => {
+      if (!active) return;
+      if (typeof onError === "function") onError(err);
+    });
+
+  return () => {
+    active = false;
+    if (typeof unsub === "function") {
+      try { unsub(); } catch {}
+      unsub = null;
+    }
+  };
+}
+
+/**
  * Make sure the day has a head before the day's first sale is written.
  *
  * This is why the head is not created inside the batch below: a

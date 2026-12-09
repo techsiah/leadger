@@ -74,12 +74,23 @@ import {
   fetchMonthExpenses,
   fetchTodaySummary,
   fetchDayState,
+  subscribeDayHead,
   markDayLeave,
   unmarkDayLeave,
   repairDayHead,
   closeDay,
   reopenDay,
 } from "./ledger.js";
+import {
+  wireMilestoneAudioUnlock,
+  evaluateTodayPaymentMilestone,
+  nextMilestoneInfo,
+  readMilestoneState,
+  playMilestoneSound,
+  triggerMilestoneHaptic,
+  browserNotificationStatus,
+  requestBrowserNotifications,
+} from "./milestones.js";
 import {
   reportError,
   listAccessGrants,
@@ -143,6 +154,14 @@ const state = {
   user: null,
   /** This browser's grant, for the account sheet's role and browser label. */
   grant: null,
+  /** True after the initial Money load sets today's baseline. */
+  moneyBooted: false,
+  /** Latest collected total seen for today (paise). */
+  todayPaidPaise: 0,
+  /** Active Firestore listener unsubscribe for today's day head. */
+  stopTodayWatch: null,
+  /** Which business day `stopTodayWatch` is currently observing. */
+  watchedDateKey: "",
 };
 
 /* =========================================================
@@ -178,7 +197,6 @@ export async function renderOwnerConsole(ctx) {
   state.user = ctx.user || null;
   state.grant = ctx.grant || null;
   mountChips();
-  renderAvatar();
 
   if (!ctx.isAdmin) {
     setBootStatus("Checking owner permission");
@@ -198,6 +216,7 @@ export async function renderOwnerConsole(ctx) {
 
   setBootStatus("Opening the ledger");
   showConsole();
+  wireMilestoneAudioUnlock();
   wireMoney();
   wireMonth();
   wireDay();
@@ -210,6 +229,7 @@ export async function renderOwnerConsole(ctx) {
      where they were rather than dropping them on the default one. */
   const wanted = new URLSearchParams(window.location.search).get("tab");
   await activateTab(TABS.some((t) => t.id === wanted) ? wanted : state.tab);
+  watchTodayMilestones();
 
   /* The shell owns the business-day clock and hands us the tick when it
      rolls over, so a console left open across it cannot go on reporting
@@ -217,6 +237,8 @@ export async function renderOwnerConsole(ctx) {
      re-read: the Day section's arrow deliberately points at days other
      than today and the owner must not be moved off one by the clock. */
   window.addEventListener("seva:owner-day-change", () => {
+    state.moneyBooted = false;
+    watchTodayMilestones();
     if (state.tab === "money") refreshPane();
   });
 }
@@ -339,36 +361,13 @@ function mountChips() {
 }
 
 /* =========================================================
-   App chrome — avatar and bottom sheets
+   App chrome — bottom sheets
 
    A phone app does not send the owner to another page to answer
    "who am I" or "how did today go", so both live in one bottom sheet
    that slides over the pane. The markup is in admin.html; these are
    the only handlers that open and close it.
    ========================================================= */
-
-/** The signed-in owner's initials, or their Google photo. */
-function renderAvatar() {
-  const el = document.getElementById("finAvatar");
-  if (!el) return;
-  const user = state.user || {};
-  const name = user.displayName || user.email || "Owner";
-  if (user.photoURL) {
-    el.innerHTML = '<img src="' + escapeHtml(user.photoURL) + '" alt="" />';
-    el.classList.add("has-photo");
-    return;
-  }
-  const initials = String(name)
-    .replace(/[^a-zA-Z0-9 ]/g, "")
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((part) => part[0] || "")
-    .join("")
-    .toUpperCase();
-  el.classList.remove("has-photo");
-  el.textContent = initials || "Tx";
-}
 
 function sheetParts() {
   return {
@@ -480,6 +479,106 @@ function openAccountSheet() {
   });
 }
 
+let milestoneBannerTimer = 0;
+
+function markBellUnread() {
+  const bell = document.getElementById("finBellBtn");
+  if (!bell || bell.querySelector(".fin-dot")) return;
+  const dot = document.createElement("span");
+  dot.className = "fin-dot";
+  dot.setAttribute("aria-hidden", "true");
+  bell.appendChild(dot);
+}
+
+function showMilestoneBanner(milestone) {
+  const { rupees, paidPaise } = milestone;
+  markBellUnread();
+  const host = document.querySelector("#ownConsole .fin-phone");
+  if (!host) {
+    toast("Milestone hit! ₹" + rupees.toLocaleString("en-IN") + " collected today.", "success", 5200);
+    return;
+  }
+
+  host.querySelector(".fin-milestone-toast")?.remove();
+  clearTimeout(milestoneBannerTimer);
+
+  const banner = document.createElement("div");
+  banner.className = "fin-milestone-toast";
+  banner.setAttribute("role", "status");
+  banner.setAttribute("aria-live", "polite");
+  banner.innerHTML =
+    '<div class="fin-milestone-toast-ico" aria-hidden="true">' +
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>' +
+    "</div>" +
+    '<div class="fin-milestone-toast-copy">' +
+    "<strong>Milestone hit! &#8377;" + escapeHtml(rupees.toLocaleString("en-IN")) + "</strong>" +
+    "<small>Today&rsquo;s payments reached " + escapeHtml(formatINR(paidPaise)) + "</small>" +
+    "</div>" +
+    '<button type="button" class="fin-milestone-toast-close" aria-label="Dismiss notification">' +
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>' +
+    "</button>";
+
+  const dismiss = () => {
+    clearTimeout(milestoneBannerTimer);
+    banner.classList.add("is-leaving");
+    window.setTimeout(() => banner.remove(), 200);
+  };
+
+  banner.addEventListener("click", (event) => {
+    if (event.target.closest(".fin-milestone-toast-close")) {
+      dismiss();
+      return;
+    }
+    dismiss();
+    openNotificationsSheet();
+  });
+
+  host.appendChild(banner);
+  window.requestAnimationFrame(() => banner.classList.add("is-open"));
+  milestoneBannerTimer = window.setTimeout(dismiss, 5200);
+}
+
+function handleTodayPayment(paidPaise, isInitialBaseline) {
+  const safePaid = Math.max(0, Math.round(Number(paidPaise) || 0));
+  state.todayPaidPaise = safePaid;
+  return evaluateTodayPaymentMilestone({
+    dateKey: todayKolkata(),
+    paidPaise: safePaid,
+    isInitialBaseline,
+    onMilestone: showMilestoneBanner,
+  });
+}
+
+function watchTodayMilestones() {
+  const todayKey = todayKolkata();
+  if (state.watchedDateKey === todayKey && state.stopTodayWatch) return;
+  if (typeof state.stopTodayWatch === "function") {
+    state.stopTodayWatch();
+    state.stopTodayWatch = null;
+  }
+  state.watchedDateKey = todayKey;
+  state.stopTodayWatch = subscribeDayHead(todayKey, (snap) => {
+    const collectedPaise = Number(snap.counters && snap.counters.collectedPaise) || 0;
+    handleTodayPayment(collectedPaise, snap.initial && !state.moneyBooted);
+    if (!snap.initial) {
+      if (state.tab === "money" || (state.tab === "day" && state.dayKey === snap.dateKey)) {
+        refreshPane();
+      }
+    }
+  });
+}
+
+function milestoneChipsMarkup(highestRupees) {
+  if (!highestRupees || highestRupees < 500) {
+    return '<span class="fin-milestone-empty">No &#8377;500 milestone reached yet today</span>';
+  }
+  const chips = [];
+  for (let r = 500; r <= highestRupees; r += 500) {
+    chips.push('<span class="fin-milestone-chip">&#8377;' + escapeHtml(r.toLocaleString("en-IN")) + "</span>");
+  }
+  return chips.join("");
+}
+
 async function openNotificationsSheet() {
   openFinSheet(
     "Today at a glance",
@@ -491,7 +590,15 @@ async function openNotificationsSheet() {
       fetchTodaySummary(todayKey),
       fetchDayState(todayKey),
     ]);
+    handleTodayPayment(summary.paidPaise, !state.moneyBooted);
+    state.moneyBooted = true;
+
     const closed = !!(dayState && dayState.closed);
+    const info = nextMilestoneInfo(summary.paidPaise);
+    const stored = readMilestoneState(todayKey);
+    const highestReached = Math.max(info.currentRupees, (stored && stored.highestRupees) || 0);
+    const pushState = browserNotificationStatus();
+
     const rows =
       '<div class="fin-notice-status ' + (closed ? "is-closed" : "is-open") + '">' +
       '<span class="fin-notice-dot" aria-hidden="true"></span>' +
@@ -503,13 +610,47 @@ async function openNotificationsSheet() {
       '<div class="fin-notice-cell"><span>Due</span><strong>' + escapeHtml(formatINR(summary.duePaise)) + "</strong></div>" +
       '<div class="fin-notice-cell"><span>Sales</span><strong>' + summary.count + "</strong></div>" +
       "</div>" +
+      '<div class="fin-milestone-card">' +
+      '<div class="fin-milestone-head">' +
+      "<span>Payment milestones</span>" +
+      '<span class="fin-milestone-next">Next: &#8377;' + escapeHtml(info.nextRupees.toLocaleString("en-IN")) + "</span>" +
+      "</div>" +
+      '<div class="fin-milestone-track" aria-hidden="true"><span class="fin-milestone-fill" style="width:' + info.pct + '%"></span></div>' +
+      '<p class="fin-milestone-sub">' + escapeHtml(formatINR(info.remainingPaise)) + " away from &#8377;" + escapeHtml(info.nextRupees.toLocaleString("en-IN")) + " (every &#8377;500 alerts with sound &amp; haptics)</p>" +
+      '<div class="fin-milestone-chips">' + milestoneChipsMarkup(highestReached) + "</div>" +
+      "</div>" +
       '<div class="fin-sheet-actions">' +
+      '<button type="button" class="fin-sheet-action" data-fin-test-milestone>' +
+      '<span class="fin-sheet-action-ico">' +
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>' +
+      "</span><span><strong>Test sound &amp; haptics</strong><small>Plays the milestone chime and unlocks audio</small></span></button>" +
+      (pushState === "default"
+        ? '<button type="button" class="fin-sheet-action" data-fin-enable-push>' +
+          '<span class="fin-sheet-action-ico">' +
+          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>' +
+          "</span><span><strong>Enable phone alerts</strong><small>Notify even when the app sits in the background</small></span></button>"
+        : "") +
       '<button type="button" class="fin-sheet-action" data-fin-open-day>' +
       '<span class="fin-sheet-action-ico">' +
       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>' +
       "</span><span><strong>Open the Day screen</strong><small>Close, re-open, or check today's sales</small></span></button>" +
       "</div>";
     openFinSheet("Today at a glance", rows);
+    document.querySelector("[data-fin-test-milestone]")?.addEventListener("click", () => {
+      triggerMilestoneHaptic();
+      playMilestoneSound();
+      toast("Milestone sound & haptics tested.", "success");
+    });
+    document.querySelector("[data-fin-enable-push]")?.addEventListener("click", async (event) => {
+      const btn = event.currentTarget;
+      const perm = await requestBrowserNotifications();
+      if (perm === "granted") {
+        toast("Milestone phone alerts enabled.", "success");
+        btn.remove();
+      } else {
+        toast("Notification permission was not granted.", "info");
+      }
+    });
     document.querySelector("[data-fin-open-day]")?.addEventListener("click", () => {
       closeFinSheet();
       setTimeout(() => activateTab("day"), 120);
@@ -782,6 +923,9 @@ async function loadMoney(force) {
        failure hides that line instead of failing the pane. */
     fetchMonthHeads({ yearMonth: prevMonth, force }).catch(() => ({})),
   ]);
+
+  handleTodayPayment(summary.paidPaise, !state.moneyBooted);
+  state.moneyBooted = true;
 
   /* Today — straight from the summary, which already subtracted expenses
      and reports net. expensesUnavailable means the expenses leg failed

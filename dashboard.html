@@ -301,7 +301,11 @@
   <!-- ===================== Modals ===================== -->
 
   <script type="module">
-    import { setLoading } from "./js/app.js";
+    import { setLoading, toast } from "./js/app.js";
+    import {
+      wireMilestoneAudioUnlock,
+      evaluateTodayPaymentMilestone,
+    } from "./js/milestones.js";
     import {
       formatINR,
       formatKolkataLong,
@@ -490,14 +494,30 @@
 
     /* ---------- Dashboard data + rendering ---------- */
 
+    let milestoneBooted = false;
+
     async function loadDashboardData({ force = false } = {}) {
       const body = document.getElementById("recentBody");
       const footer = document.getElementById("recentFooter");
       const sub = document.getElementById("summarySub");
       try {
-        const summary = await fetchTodaySummary(todayKolkata(), { force });
+        const todayKey = todayKolkata();
+        const summary = await fetchTodaySummary(todayKey, { force });
         renderStats(summary);
         renderRecent(summary);
+        evaluateTodayPaymentMilestone({
+          dateKey: todayKey,
+          paidPaise: summary.paidPaise,
+          isInitialBaseline: !milestoneBooted,
+          onMilestone: ({ rupees, paidPaise }) => {
+            toast(
+              "Milestone hit! \u20B9" + rupees.toLocaleString("en-IN") + " collected today (" + formatINR(paidPaise) + ").",
+              "success",
+              5200
+            );
+          },
+        });
+        milestoneBooted = true;
         if (sub) sub.textContent = formatKolkataLong(new Date()) + " \u00B7 Asia/Kolkata";
       } catch (err) {
         console.error("[trustx-ledger] dashboard load:", err);
@@ -688,11 +708,13 @@
        ========================================================= */
     initAppShell({
       onReady: async () => {
+        wireMilestoneAudioUnlock();
         /* A sale saved in the dialog updates the figures in place. */
         onSaleRecorded(() => loadDashboardData());
         await renderDashboard();
       },
       onDayChange: () => {
+        milestoneBooted = false;
         loadDashboardData();
       },
     });

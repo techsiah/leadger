@@ -1531,6 +1531,15 @@ body[data-page="admin"] .fin-sub {
 
 body[data-page="admin"] .fin-avatarbtn {
   padding: 0;
+  border-radius: 12px;
+}
+
+body[data-page="admin"] .fin-appbar-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  display: block;
+  box-shadow: 0 4px 12px rgba(91, 91, 214, 0.24);
 }
 
 body[data-page="admin"] .fin-avatar-initials {
@@ -2851,4 +2860,165 @@ body[data-page="admin"] #ownConsole .own-money.fin-tiles > .stat-span-2.stat-rev
   top: 15px;
   right: 16px;
   margin: 0;
+}
+
+/* ---------- Payment milestone banner & notifications card ---------- */
+
+body[data-page="admin"] .fin-milestone-toast {
+  position: absolute;
+  top: calc(64px + var(--sat, 0px));
+  left: 14px;
+  right: 14px;
+  z-index: 25;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 12px 13px;
+  border-radius: 18px;
+  background: linear-gradient(135deg, #101a33 0%, #29336d 56%, #5b5bd6 100%);
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 18px 40px rgba(16, 26, 51, 0.34);
+  cursor: pointer;
+  opacity: 0;
+  transform: translateY(-12px) scale(0.97);
+  transition: opacity 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+body[data-page="admin"] .fin-milestone-toast.is-open {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+body[data-page="admin"] .fin-milestone-toast.is-leaving {
+  opacity: 0;
+  transform: translateY(-10px) scale(0.97);
+}
+
+body[data-page="admin"] .fin-milestone-toast-ico {
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: rgba(245, 166, 35, 0.18);
+  border: 1px solid rgba(245, 166, 35, 0.38);
+  color: #fbbf24;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+body[data-page="admin"] .fin-milestone-toast-ico svg {
+  width: 19px;
+  height: 19px;
+}
+
+body[data-page="admin"] .fin-milestone-toast-copy {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+body[data-page="admin"] .fin-milestone-toast-copy strong {
+  display: block;
+  font-size: 0.9rem;
+  font-weight: 900;
+  line-height: 1.2;
+}
+
+body[data-page="admin"] .fin-milestone-toast-copy small {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.72rem;
+  color: rgba(255, 255, 255, 0.78);
+}
+
+body[data-page="admin"] .fin-milestone-toast-close {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+body[data-page="admin"] .fin-milestone-toast-close svg {
+  width: 14px;
+  height: 14px;
+}
+
+body[data-page="admin"] .fin-milestone-card {
+  padding: 13px 14px;
+  border-radius: 16px;
+  background: #f7f8fc;
+  border: 1px solid #edf0f6;
+  margin-bottom: 12px;
+}
+
+body[data-page="admin"] .fin-milestone-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.74rem;
+  font-weight: 800;
+  color: var(--fin-ink);
+  margin-bottom: 8px;
+}
+
+body[data-page="admin"] .fin-milestone-next {
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: #eceeff;
+  color: var(--fin-primary);
+  font-size: 0.68rem;
+  font-weight: 900;
+}
+
+body[data-page="admin"] .fin-milestone-track {
+  height: 8px;
+  border-radius: 999px;
+  background: #e5e8f2;
+  overflow: hidden;
+}
+
+body[data-page="admin"] .fin-milestone-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--fin-primary) 0%, #818cf8 65%, #f5a623 100%);
+  transition: width 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+body[data-page="admin"] .fin-milestone-sub {
+  margin: 7px 0 9px;
+  font-size: 0.72rem;
+  line-height: 1.4;
+  color: var(--fin-muted);
+}
+
+body[data-page="admin"] .fin-milestone-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+body[data-page="admin"] .fin-milestone-chip {
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #fff;
+  border: 1px solid #dfe2fb;
+  color: var(--fin-primary);
+  font-size: 0.68rem;
+  font-weight: 900;
+}
+
+body[data-page="admin"] .fin-milestone-empty {
+  font-size: 0.72rem;
+  color: var(--fin-muted);
 }
