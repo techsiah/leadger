@@ -112,14 +112,13 @@
             <main class="auth-card receipt-card dash-receipt-card fin-phone">
               <div class="receipt-inner dash-receipt-inner fin-inner">
 
-                <!-- Phone style app bar: menu, centered section title, bell -->
+                <!-- Phone style app bar: account avatar, centered section title, bell -->
                 <div class="fin-appbar">
-                  <button class="fin-iconbtn" type="button" data-sidebar-toggle aria-label="Open navigation">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+                  <button class="fin-iconbtn fin-avatarbtn" type="button" id="finProfileBtn" aria-label="Account and settings">
+                    <span class="fin-avatar-initials" id="finAvatar" aria-hidden="true">Tx</span>
                   </button>
                   <div class="fin-appbar-center">
-                    <span class="receipt-status-tag fin-eyebrow">Owner console</span>
-                    <h1 class="receipt-title fin-title" id="ownPaneTitle">Money</h1>
+                    <h1 class="receipt-title fin-title" id="ownPaneTitle">Home</h1>
                     <p class="receipt-subtitle fin-sub" id="ownPaneSub"></p>
                   </div>
                   <button class="fin-iconbtn fin-bell" type="button" aria-label="Notifications" id="finBellBtn">
@@ -137,13 +136,15 @@
                       <p class="own-greet" id="moneyGreet">Good morning</p>
                       <p class="own-hero-sub" id="moneyGreetSub"></p>
                     </div>
-                    <span class="fin-avatar" aria-hidden="true">Tx</span>
+                    <button type="button" class="fin-iconbtn fin-refreshbtn" id="moneyRefreshBtn" aria-label="Refresh these figures" title="Refresh">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+                    </button>
                   </div>
 
                   <div class="own-hero fin-balance">
                     <div class="fin-balance-top">
                       <div class="fin-balance-left">
-                        <p class="own-hero-eyebrow">Total balance &middot; Net this month</p>
+                        <p class="own-hero-eyebrow">Net this month</p>
                         <div class="own-hero-value" id="moneyHeroValue">&mdash;</div>
                         <p class="own-hero-delta" id="moneyHeroDelta" hidden></p>
                       </div>
@@ -155,35 +156,30 @@
                     <div class="own-spark" id="moneySpark" role="img" aria-label="Collections over the last 14 days"></div>
                   </div>
 
-                  <div class="own-controls fin-refreshrow">
-                    <button type="button" class="btn btn-secondary btn-sm" id="moneyRefreshBtn">Refresh</button>
-                    <span class="own-controls-spacer"></span>
-                  </div>
-
                   <div class="fin-sectionhead">
                     <span class="own-receipt-label">Today</span>
-                    <span class="fin-seeall">See All</span>
+                    <button type="button" class="fin-seeall" data-fin-link="day">See day</button>
                   </div>
                   <div class="dash-grid own-money fin-tiles" id="todayTiles"></div>
 
                   <div class="fin-sectionhead own-section">
                     <span class="own-receipt-label own-section" style="margin:0;">This month</span>
-                    <span class="fin-seeall">See All</span>
+                    <button type="button" class="fin-seeall" data-fin-link="month">See month</button>
                   </div>
                   <div class="dash-grid own-money fin-tiles" id="monthTiles"></div>
 
                   <div class="fin-card">
                     <div class="fin-sectionhead">
                       <span class="own-receipt-label" style="margin:0;">Accounts &middot; How it was paid</span>
-                      <span class="fin-seeall">See All</span>
+                      <span class="fin-seeall fin-seeall-muted">By method</span>
                     </div>
                     <div class="own-list" id="mixList"></div>
                   </div>
 
                   <div class="fin-card">
                     <div class="fin-sectionhead">
-                      <span class="own-receipt-label" style="margin:0;">Spending Overview</span>
-                      <span class="fin-seeall">This Month</span>
+                      <span class="own-receipt-label" style="margin:0;">Spending overview</span>
+                      <span class="fin-seeall fin-seeall-muted">This month</span>
                     </div>
                     <div class="own-spend">
                       <div class="own-donut" id="spendDonut" role="img" aria-label="Expenses by category"></div>
@@ -191,7 +187,10 @@
                     </div>
                   </div>
 
-                  <p class="small muted own-section own-note" id="moneyNote"></p>
+                  <details class="fin-about">
+                    <summary>About these figures</summary>
+                    <p class="small muted own-note" id="moneyNote"></p>
+                  </details>
                 </section>
 
                 <!-- ---------- Month : Transactions screen ---------- -->
@@ -217,7 +216,7 @@
 
                   <div class="fin-sectionhead own-section">
                     <span class="own-receipt-label own-section" style="margin:0;">Days</span>
-                    <span class="fin-seeall">See All</span>
+                    <span class="fin-seeall fin-seeall-muted">Day by day</span>
                   </div>
                   <div id="monthDays"></div>
                 </section>
@@ -247,7 +246,7 @@
 
                   <div class="fin-sectionhead own-section">
                     <span class="own-receipt-label own-section" style="margin:0;">Sales that day</span>
-                    <span class="fin-seeall">See All</span>
+                    <span class="fin-seeall fin-seeall-muted">Latest first</span>
                   </div>
                   <div class="own-list" id="daySalesList"></div>
 
@@ -266,17 +265,16 @@
 
                 <!-- ---------- Shop : Budget style ---------- -->
                 <section class="own-pane" data-pane="shop" hidden>
-                  <div class="fin-budgethero">
-                    <div class="fin-budget-col">
-                      <span class="fin-budget-label">Services</span>
-                      <strong class="fin-budget-value">Catalog</strong>
+                  <div class="fin-shophead">
+                    <div class="fin-shopstat">
+                      <span id="svcCount">&mdash;</span>
+                      <small>Active services</small>
                     </div>
-                    <div class="fin-budget-col fin-budget-right">
-                      <span class="fin-budget-label">Trusted browsers</span>
-                      <strong class="fin-budget-value">Access</strong>
+                    <div class="fin-shopstat">
+                      <span id="deviceCount">&mdash;</span>
+                      <small>Trusted browsers</small>
                     </div>
-                    <div class="own-prog-track fin-budget-track"><span style="width:75%"></span></div>
-                    <p class="fin-budget-cap">75% of budget used</p>
+                    <p class="fin-shopcap">What you sell, and the devices allowed to record it.</p>
                   </div>
 
                   <div class="dash-columns own-split fin-stack">
@@ -318,28 +316,49 @@
 
                 <div class="receipt-footer-note dash-footer-note own-section fin-footnote">Close the day &bull; TrustX Ledger</div>
 
-                <!-- Phone style bottom navigation mirroring the four sections -->
-                <nav class="fin-tabbar" aria-label="Owner console quick navigation">
-                  <button type="button" class="fin-item" data-fin-tab="money">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg>
-                    <span>Home</span>
+                <!-- Phone style bottom navigation: four sections plus the account sheet -->
+                <nav class="fin-tabbar" aria-label="Owner console sections">
+                  <button type="button" class="fin-item" data-fin-tab="money" aria-label="Home">
+                    <span class="fin-item-ico">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg>
+                    </span>
+                    <span class="fin-item-label">Home</span>
                   </button>
-                  <button type="button" class="fin-item" data-fin-tab="month">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v14H4z"/><path d="M4 10h16"/><path d="M8 3v4M16 3v4"/></svg>
-                    <span>Transactions</span>
+                  <button type="button" class="fin-item" data-fin-tab="month" aria-label="Month">
+                    <span class="fin-item-ico">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v14H4z"/><path d="M4 10h16"/><path d="M8 3v4M16 3v4"/></svg>
+                    </span>
+                    <span class="fin-item-label">Month</span>
                   </button>
                   <button type="button" class="fin-fab" data-fin-tab="day" aria-label="Day">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="m9 16 2 2 4-4"/></svg>
                   </button>
-                  <button type="button" class="fin-item" data-fin-tab="month" data-fin-alias="budget">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v16H4z"/><path d="M8 12h8M8 16h5"/></svg>
-                    <span>Budget</span>
+                  <button type="button" class="fin-item" data-fin-tab="shop" aria-label="Shop">
+                    <span class="fin-item-ico">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V5h16v4"/><path d="M5 9v11h14V9"/><path d="M9 20v-6h6v6"/></svg>
+                    </span>
+                    <span class="fin-item-label">Shop</span>
                   </button>
-                  <button type="button" class="fin-item" data-fin-tab="shop">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.5-6 8-6s8 2 8 6"/></svg>
-                    <span>Profile</span>
+                  <button type="button" class="fin-item" data-fin-sheet="account" aria-label="Account">
+                    <span class="fin-item-ico">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.5-6 8-6s8 2 8 6"/></svg>
+                    </span>
+                    <span class="fin-item-label">Account</span>
                   </button>
                 </nav>
+
+                <!-- One bottom sheet, two contents: notifications and account -->
+                <div class="fin-sheet-scrim" id="finSheetScrim" hidden></div>
+                <section class="fin-sheet" id="finSheet" role="dialog" aria-modal="true" aria-labelledby="finSheetTitle" hidden>
+                  <div class="fin-sheet-grip" aria-hidden="true"></div>
+                  <header class="fin-sheet-head">
+                    <h2 class="fin-sheet-title" id="finSheetTitle">Notifications</h2>
+                    <button type="button" class="fin-sheet-close" id="finSheetClose" aria-label="Close">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+                    </button>
+                  </header>
+                  <div class="fin-sheet-body" id="finSheetBody"></div>
+                </section>
               </div>
               <div class="receipt-tear-edge" aria-hidden="true"></div>
             </main>
@@ -373,27 +392,33 @@
       const bar = document.querySelector(".fin-tabbar");
       const chips = document.getElementById("ownTabs");
       if (!bar || !chips) return;
-      const sync = () => {
-        const active = chips.querySelector(".own-chip.is-active");
-        const id = active ? active.getAttribute("data-tab") : "money";
-        bar.querySelectorAll(".fin-item, .fin-fab").forEach((b) => {
-          const want = b.getAttribute("data-fin-tab");
-          const alias = b.getAttribute("data-fin-alias");
-          const on = want === id || (id === "shop" && alias === "budget" && want === "month");
-          b.classList.toggle("is-active", !!on);
-        });
-      };
-      bar.addEventListener("click", (event) => {
-        const btn = event.target.closest("[data-fin-tab]");
-        if (!btn) return;
-        let id = btn.getAttribute("data-fin-tab");
-        if (btn.hasAttribute("data-fin-alias")) id = "shop";
+
+      const goTo = (id) => {
         const chip = chips.querySelector('button[data-tab="' + id + '"]');
         if (chip) chip.click();
-        sync();
+      };
+      const openSheet = (name) => {
+        window.dispatchEvent(new CustomEvent("seva:owner-sheet", { detail: { name } }));
+      };
+
+      bar.addEventListener("click", (event) => {
+        const sheetBtn = event.target.closest("[data-fin-sheet]");
+        if (sheetBtn) {
+          openSheet(sheetBtn.getAttribute("data-fin-sheet"));
+          return;
+        }
+        const btn = event.target.closest("[data-fin-tab]");
+        if (btn) goTo(btn.getAttribute("data-fin-tab"));
       });
-      new MutationObserver(sync).observe(chips, { attributes: true, subtree: true, childList: true });
-      sync();
+
+      document.getElementById("finProfileBtn")?.addEventListener("click", () => openSheet("account"));
+
+      /* "See day" / "See month" section links jump to the matching tab
+         through the same chip path the bottom bar uses. */
+      document.addEventListener("click", (event) => {
+        const link = event.target.closest("[data-fin-link]");
+        if (link) goTo(link.getAttribute("data-fin-link"));
+      });
     }
   </script>
 </body>

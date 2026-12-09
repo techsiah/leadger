@@ -974,3 +974,1538 @@ body[data-page="admin"].fin-login-page {
     padding-top: calc(0.6rem + var(--sat, 0px));
   }
 }
+
+/* =========================================================
+   FULL-SCREEN APP SHELL
+   -----------------------------------------------------------------
+   The console is the owner's phone app, not a page inside the
+   shop's web shell. So the bootstrap shell is removed, the phone
+   card stops pretending to be paper, the app bar and tab bar stay
+   put, and only the pane in the middle scrolls.
+
+   The same layout is used at every width. A phone gets it edge to
+   edge; a desktop gets the same app centred at phone width, because
+   a 430px column is how the owner actually holds this thing.
+   ========================================================= */
+
+:root {
+  --fin-app-max: 430px;
+  --fin-sheet-radius: 28px;
+}
+
+html:has(body[data-page="admin"]) {
+  height: 100%;
+}
+
+body[data-page="admin"] {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background-color: #e8ebf3;
+  background-image:
+    radial-gradient(ellipse 900px 480px at 50% -60px, rgba(91, 91, 214, 0.22), transparent 70%),
+    radial-gradient(ellipse 700px 500px at 90% 110%, rgba(16, 24, 40, 0.16), transparent 65%);
+  background-attachment: fixed;
+}
+
+/* The shell's own chrome is not part of this app. The markup stays
+   because js/shell.js still owns the gate and the user chip, but the
+   console draws its own app bar, account sheet and sign-out. */
+body[data-page="admin"] .sidebar,
+body[data-page="admin"] .sidebar-backdrop,
+body[data-page="admin"] .topbar {
+  display: none !important;
+}
+
+body[data-page="admin"] .app {
+  min-height: 0;
+  height: 100dvh;
+}
+
+body[data-page="admin"] .main {
+  margin-left: 0;
+  min-height: 0;
+  height: 100%;
+  display: flex;
+}
+
+body[data-page="admin"] .content {
+  flex: 1 1 auto;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  overflow: hidden;
+}
+
+body[data-page="admin"] #ownBoot,
+body[data-page="admin"] #ownConsole {
+  width: 100%;
+  height: 100%;
+}
+
+body[data-page="admin"] #ownBoot[hidden],
+body[data-page="admin"] #ownConsole[hidden] {
+  display: none !important;
+}
+
+body[data-page="admin"] #ownConsole {
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+}
+
+body[data-page="admin"] #ownConsole[hidden] {
+  display: none !important;
+}
+
+body[data-page="admin"] #ownBoot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: calc(20px + var(--sat, 0px)) 18px calc(20px + var(--sab, 0px));
+}
+
+/* The boot card is a splash, not a full-screen shell: it stays a
+   centred card and leaves the phone edge to the console. */
+body[data-page="admin"] #ownBoot .fin-wrap {
+  width: 100%;
+  max-width: var(--fin-app-max);
+  height: auto;
+  margin: 0;
+  padding: 0;
+}
+
+body[data-page="admin"] #ownBoot .fin-phone {
+  height: auto;
+  width: 100%;
+  border: 1px solid rgba(13, 21, 38, 0.08);
+  border-radius: 32px;
+  box-shadow: 0 30px 80px rgba(13, 21, 38, 0.24);
+}
+
+body[data-page="admin"] #ownBoot .fin-boot {
+  padding: 2.4rem 1.4rem 2.6rem;
+}
+
+/* ---------- The app column ---------- */
+
+body[data-page="admin"] #ownConsole .fin-wrap {
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  justify-content: center;
+}
+
+body[data-page="admin"] #ownConsole .fin-dispenser,
+body[data-page="admin"] #ownConsole .receipt-tear-edge,
+body[data-page="admin"] #ownConsole .fin-footnote,
+body[data-page="admin"] #ownConsole .auth-footer-caption {
+  display: none !important;
+}
+
+body[data-page="admin"] #ownConsole .auth-card.receipt-card.dash-receipt-card.fin-phone {
+  width: 100% !important;
+  max-width: 100% !important;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: var(--fin-bg);
+  box-shadow: none;
+  filter: none;
+  animation: none;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+
+body[data-page="admin"] #ownConsole .receipt-inner.dash-receipt-inner.fin-inner {
+  flex: 1 1 auto;
+  min-height: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  background: var(--fin-bg);
+  box-shadow: none;
+  overflow: hidden;
+}
+
+/* ---------- Sticky app bar ---------- */
+
+body[data-page="admin"] .fin-appbar {
+  flex: 0 0 auto;
+  position: relative;
+  z-index: 8;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: calc(9px + var(--sat, 0px)) 14px 9px;
+  background: rgba(244, 246, 251, 0.9);
+  border-bottom: 1px solid rgba(16, 24, 40, 0.06);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+
+body[data-page="admin"] .fin-appbar .fin-iconbtn {
+  width: 42px;
+  height: 42px;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+body[data-page="admin"] .fin-appbar .fin-bell {
+  background: #fff;
+  border: 1px solid #e7eaf2;
+  box-shadow: 0 2px 8px rgba(16, 24, 40, 0.06);
+}
+
+body[data-page="admin"] .fin-appbar-center {
+  flex: 1 1 auto;
+  min-width: 0;
+  text-align: center;
+}
+
+body[data-page="admin"] .fin-title {
+  font-size: 1.02rem;
+  line-height: 1.2;
+}
+
+body[data-page="admin"] .fin-sub {
+  font-size: 0.71rem;
+}
+
+body[data-page="admin"] .fin-avatarbtn {
+  padding: 0;
+}
+
+body[data-page="admin"] .fin-avatar-initials {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #f5a623, #5b5bd6);
+  color: #fff;
+  font-size: 0.76rem;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+  box-shadow: 0 4px 12px rgba(91, 91, 214, 0.28);
+}
+
+body[data-page="admin"] .fin-avatar-initials.has-photo {
+  background: #eef0ff;
+}
+
+body[data-page="admin"] .fin-avatar-initials img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+}
+
+/* The chips were the old in-sheet nav. The bottom bar is the one
+   navigation now, so the row goes away without removing the markup
+   js/admin.js still owns. */
+body[data-page="admin"] #ownConsole .own-chips {
+  display: none !important;
+}
+
+/* ---------- The one scrolling area ---------- */
+
+body[data-page="admin"] #ownConsole .own-pane {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 6px 16px 28px;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+  scrollbar-width: none;
+}
+
+body[data-page="admin"] #ownConsole .own-pane::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+}
+
+body[data-page="admin"] #ownConsole .own-pane.fin-pane-in {
+  animation: finPaneIn 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes finPaneIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+body[data-page="admin"] .fin-greetrow .fin-avatar {
+  display: none;
+}
+
+body[data-page="admin"] .fin-greetrow {
+  padding: 12px 4px 14px;
+}
+
+/* ---------- The hero reads like a banking app ---------- */
+
+body[data-page="admin"] .own-hero.fin-balance {
+  background: linear-gradient(135deg, #101a33 0%, #29336d 52%, #5b5bd6 100%);
+  color: #fff;
+  box-shadow: 0 18px 38px rgba(24, 31, 84, 0.32);
+  border-radius: 26px;
+}
+
+body[data-page="admin"] .own-hero.fin-balance::after {
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.18), transparent 68%);
+}
+
+body[data-page="admin"] .own-hero-eyebrow,
+body[data-page="admin"] .own-spark-cap {
+  color: rgba(255, 255, 255, 0.62);
+}
+
+body[data-page="admin"] .own-hero-value {
+  color: #fff;
+}
+
+body[data-page="admin"] .own-hero-delta {
+  background: rgba(255, 255, 255, 0.14);
+  color: #d8ffe6;
+}
+
+body[data-page="admin"] .own-hero-delta.is-down {
+  color: #ffd2ca;
+}
+
+body[data-page="admin"] .own-split-cell {
+  background: rgba(255, 255, 255, 0.11);
+  border-color: rgba(255, 255, 255, 0.14);
+}
+
+body[data-page="admin"] .own-split-cell span {
+  color: rgba(255, 255, 255, 0.6);
+}
+
+body[data-page="admin"] .own-split-cell strong {
+  color: #fff;
+}
+
+body[data-page="admin"] .fin-wallet {
+  background: rgba(255, 255, 255, 0.16);
+  box-shadow: none;
+}
+
+body[data-page="admin"] .fin-card {
+  border-radius: 22px;
+  margin-top: 14px;
+}
+
+body[data-page="admin"] #ownConsole .fin-refreshrow {
+  padding: 10px 2px 0;
+}
+
+body[data-page="admin"] #ownConsole .fin-refreshrow .btn {
+  min-height: 34px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid #e7eaf2;
+  background: #fff;
+  color: #4b5563;
+  font-size: 0.74rem;
+  font-weight: 800;
+  box-shadow: 0 2px 8px rgba(16, 24, 40, 0.05);
+}
+
+body[data-page="admin"] .own-money .stat-card {
+  border-radius: 18px;
+}
+
+/* ---------- Bottom app bar ---------- */
+
+body[data-page="admin"] #ownConsole .fin-tabbar {
+  position: relative;
+  bottom: auto;
+  left: auto;
+  right: auto;
+  flex: 0 0 auto;
+  z-index: 8;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  align-items: end;
+  gap: 0;
+  margin: 0;
+  padding: 7px 8px calc(7px + var(--sab, 0px));
+  border-radius: 0;
+  border: 0;
+  border-top: 1px solid rgba(16, 24, 40, 0.07);
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow: 0 -12px 30px rgba(13, 21, 38, 0.08);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+
+body[data-page="admin"] #ownConsole .fin-item {
+  min-width: 0;
+  min-height: 52px;
+  gap: 3px;
+  padding: 4px 2px;
+  border-radius: 14px;
+  color: #98a0b0;
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  transition: color 160ms ease, transform 120ms ease;
+}
+
+body[data-page="admin"] #ownConsole .fin-item:active {
+  transform: scale(0.94);
+}
+
+body[data-page="admin"] #ownConsole .fin-item-ico {
+  width: 42px;
+  height: 27px;
+  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 180ms ease, color 180ms ease;
+}
+
+body[data-page="admin"] #ownConsole .fin-item svg {
+  width: 21px;
+  height: 21px;
+}
+
+body[data-page="admin"] #ownConsole .fin-item.is-active {
+  color: var(--fin-primary);
+}
+
+body[data-page="admin"] #ownConsole .fin-item.is-active .fin-item-ico {
+  background: #eceeff;
+}
+
+body[data-page="admin"] #ownConsole .fin-fab {
+  width: 58px;
+  height: 58px;
+  margin: -25px auto 2px;
+  border: 5px solid var(--fin-bg);
+  border-radius: 50%;
+  background: linear-gradient(135deg, #6c6cf5, #4343c0);
+  color: #fff;
+  box-shadow: 0 12px 24px rgba(91, 91, 214, 0.42);
+  transition: transform 140ms ease, box-shadow 140ms ease;
+}
+
+body[data-page="admin"] #ownConsole .fin-fab:active {
+  transform: scale(0.92);
+}
+
+body[data-page="admin"] #ownConsole .fin-fab.is-active {
+  background: linear-gradient(135deg, #5050d8, #3333a8);
+  box-shadow: 0 10px 28px rgba(91, 91, 214, 0.55);
+}
+
+body[data-page="admin"] #ownConsole .fin-fab svg {
+  width: 24px;
+  height: 24px;
+}
+
+/* ---------- Section link buttons ---------- */
+
+body[data-page="admin"] .fin-seeall {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  font-family: inherit;
+  font-size: 0.76rem;
+  font-weight: 800;
+  color: var(--fin-primary);
+  cursor: pointer;
+}
+
+body[data-page="admin"] .fin-seeall-muted {
+  color: var(--fin-muted);
+  font-weight: 700;
+  pointer-events: none;
+}
+
+/* =========================================================
+   Bottom sheets — notifications and account
+   ========================================================= */
+
+body[data-page="admin"] .fin-sheet-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  background: rgba(10, 16, 32, 0.44);
+  opacity: 0;
+  transition: opacity 200ms ease;
+  border: 0;
+}
+
+body[data-page="admin"] .fin-sheet-scrim[hidden] {
+  display: none;
+}
+
+body[data-page="admin"] .fin-sheet-scrim.is-open {
+  opacity: 1;
+}
+
+body[data-page="admin"] .fin-sheet {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 31;
+  display: flex;
+  flex-direction: column;
+  max-height: min(80%, 620px);
+  padding: 0 0 calc(10px + var(--sab, 0px));
+  border-radius: var(--fin-sheet-radius) var(--fin-sheet-radius) 0 0;
+  background: #fff;
+  box-shadow: 0 -24px 60px rgba(13, 21, 38, 0.26);
+  transform: translateY(104%);
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+body[data-page="admin"] .fin-sheet[hidden] {
+  display: none;
+}
+
+body[data-page="admin"] .fin-sheet.is-open {
+  transform: translateY(0);
+}
+
+body[data-page="admin"] .fin-sheet-grip {
+  flex: none;
+  width: 40px;
+  height: 4px;
+  margin: 9px auto 4px;
+  border-radius: 999px;
+  background: #d9dde7;
+}
+
+body[data-page="admin"] .fin-sheet-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 4px 18px 10px;
+}
+
+body[data-page="admin"] .fin-sheet-title {
+  flex: 1 1 auto;
+  margin: 0;
+  font-size: 1.02rem;
+  font-weight: 900;
+  color: var(--fin-ink);
+}
+
+body[data-page="admin"] .fin-sheet-close {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 50%;
+  background: #f1f3f9;
+  color: #6b7280;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+body[data-page="admin"] .fin-sheet-close svg {
+  width: 17px;
+  height: 17px;
+}
+
+body[data-page="admin"] .fin-sheet-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 2px 18px 12px;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+
+body[data-page="admin"] .fin-sheet-body::-webkit-scrollbar {
+  width: 0;
+}
+
+body.fin-sheet-open .own-pane {
+  overflow: hidden;
+}
+
+body[data-page="admin"] .fin-account {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 0 16px;
+}
+
+body[data-page="admin"] .fin-account-avatar {
+  flex: none;
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #f5a623, #5b5bd6);
+  color: #fff;
+  font-size: 1.1rem;
+  font-weight: 900;
+  box-shadow: 0 8px 18px rgba(91, 91, 214, 0.28);
+}
+
+body[data-page="admin"] .fin-account-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+body[data-page="admin"] .fin-account-meta {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+body[data-page="admin"] .fin-account-name {
+  margin: 0;
+  font-size: 1.02rem;
+  font-weight: 900;
+  color: var(--fin-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+body[data-page="admin"] .fin-account-email {
+  margin: 1px 0 4px;
+  font-size: 0.78rem;
+  color: var(--fin-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+body[data-page="admin"] .fin-account-browser {
+  margin: 0;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #7b8496;
+}
+
+body[data-page="admin"] .fin-role-pill {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #eceeff;
+  color: var(--fin-primary);
+  font-size: 0.62rem;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+body[data-page="admin"] .fin-sheet-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: 4px;
+}
+
+body[data-page="admin"] .fin-sheet-action {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid #edf0f6;
+  border-radius: 16px;
+  background: #f7f8fc;
+  color: var(--fin-ink);
+  font-family: inherit;
+  font-size: 0.9rem;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 150ms ease, transform 120ms ease;
+}
+
+body[data-page="admin"] .fin-sheet-action:active {
+  transform: scale(0.985);
+  background: #eef0f8;
+}
+
+body[data-page="admin"] .fin-sheet-action strong {
+  display: block;
+  font-weight: 800;
+}
+
+body[data-page="admin"] .fin-sheet-action small {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--fin-muted);
+}
+
+body[data-page="admin"] .fin-sheet-action-ico {
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #eceeff;
+  color: var(--fin-primary);
+}
+
+body[data-page="admin"] .fin-sheet-action-ico svg {
+  width: 19px;
+  height: 19px;
+}
+
+body[data-page="admin"] .fin-sheet-action-danger {
+  background: #fff5f4;
+  border-color: #fbe3e0;
+  color: #b42318;
+}
+
+body[data-page="admin"] .fin-sheet-action-danger .fin-sheet-action-ico {
+  background: #fee4e2;
+  color: #b42318;
+}
+
+body[data-page="admin"] .fin-sheet-loading,
+body[data-page="admin"] .fin-sheet-empty {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 22px 4px;
+  color: var(--fin-muted);
+  font-size: 0.86rem;
+}
+
+body[data-page="admin"] .fin-notice-status {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  border-radius: 18px;
+  background: #f1f8f4;
+  border: 1px solid #dff0e5;
+  margin: 4px 0 12px;
+}
+
+body[data-page="admin"] .fin-notice-status.is-closed {
+  background: #fff6ed;
+  border-color: #fbe6cf;
+}
+
+body[data-page="admin"] .fin-notice-dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #1c9b62;
+  box-shadow: 0 0 0 5px rgba(28, 155, 98, 0.12);
+}
+
+body[data-page="admin"] .fin-notice-status.is-closed .fin-notice-dot {
+  background: #e8890c;
+  box-shadow: 0 0 0 5px rgba(232, 137, 12, 0.12);
+}
+
+body[data-page="admin"] .fin-notice-status strong {
+  display: block;
+  font-size: 0.92rem;
+  color: var(--fin-ink);
+}
+
+body[data-page="admin"] .fin-notice-status small {
+  display: block;
+  font-size: 0.72rem;
+  color: var(--fin-muted);
+}
+
+body[data-page="admin"] .fin-notice-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+body[data-page="admin"] .fin-notice-cell {
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: #f7f8fc;
+  border: 1px solid #edf0f6;
+}
+
+body[data-page="admin"] .fin-notice-cell span {
+  display: block;
+  font-size: 0.64rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--fin-muted);
+}
+
+body[data-page="admin"] .fin-notice-cell strong {
+  display: block;
+  margin-top: 2px;
+  font-size: 1rem;
+  font-weight: 900;
+  color: var(--fin-ink);
+}
+
+/* ---------- Desktop: the same app, centred ---------- */
+
+@media (min-width: 760px) {
+  body[data-page="admin"] .content {
+    padding: 18px;
+  }
+
+  body[data-page="admin"] #ownConsole .fin-wrap {
+    width: var(--fin-app-max);
+    flex: none;
+  }
+
+  body[data-page="admin"] #ownConsole .auth-card.receipt-card.dash-receipt-card.fin-phone {
+    border-radius: 36px;
+    border: 1px solid rgba(13, 21, 38, 0.08);
+    box-shadow:
+      0 40px 100px rgba(13, 21, 38, 0.34),
+      0 10px 30px rgba(13, 21, 38, 0.16);
+  }
+
+  body[data-page="admin"] #ownConsole .fin-sheet {
+    border-radius: var(--fin-sheet-radius) var(--fin-sheet-radius) 36px 36px;
+  }
+
+  body[data-page="admin"] #ownConsole .own-pane {
+    padding: 8px 20px 32px;
+  }
+
+  body[data-page="admin"] .fin-appbar {
+    padding-left: 18px;
+    padding-right: 18px;
+  }
+}
+
+/* Very short screens: the sheet still has to leave the app bar visible. */
+@media (max-height: 640px) {
+  body[data-page="admin"] .fin-sheet {
+    max-height: 92%;
+  }
+}
+
+/* =========================================================
+   COHESIVE APP SURFACE
+   -----------------------------------------------------------------
+   One spacing scale, one card, one caption, one numeric voice.
+
+   Every pane now follows the same reading order: a quiet caption
+   names the question, a bento answers it (one headline figure,
+   three equal supports, one total), and lists sit on a single
+   grouped surface instead of floating as separate cards. The
+   warm paper accents from the web dashboard are replaced with the
+   app's cool surface, so nothing looks borrowed.
+   ========================================================= */
+
+body[data-page="admin"] {
+  --fin-line: #e8ecf4;
+  --fin-line-soft: #f1f4f9;
+  --fin-caption: #7b8496;
+  --fin-surface: #ffffff;
+}
+
+body[data-page="admin"] #ownConsole .own-pane {
+  padding: 8px 16px 30px;
+}
+
+/* ---------- App bar: one line of identity ---------- */
+
+body[data-page="admin"] .fin-appbar {
+  padding: calc(10px + var(--sat, 0px)) 16px 10px;
+  background: rgba(242, 244, 250, 0.92);
+  border-bottom: 1px solid rgba(16, 24, 40, 0.05);
+}
+
+body[data-page="admin"] .fin-appbar-center {
+  text-align: left;
+  padding-left: 4px;
+}
+
+body[data-page="admin"] .fin-title {
+  font-size: 1.12rem;
+  letter-spacing: -0.02em;
+}
+
+body[data-page="admin"] .fin-sub {
+  margin-top: 1px;
+  font-size: 0.72rem;
+}
+
+/* ---------- Greeting: who and when, with one quiet action ---------- */
+
+body[data-page="admin"] .fin-greetrow {
+  align-items: flex-start;
+  padding: 16px 4px 10px;
+}
+
+body[data-page="admin"] .own-greet {
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+body[data-page="admin"] .own-hero-sub {
+  margin-top: 2px;
+  font-size: 1.18rem;
+  letter-spacing: -0.02em;
+}
+
+body[data-page="admin"] .fin-refreshbtn {
+  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--fin-line);
+  background: var(--fin-surface);
+  color: #475467;
+  box-shadow: 0 2px 8px rgba(16, 24, 40, 0.05);
+}
+
+body[data-page="admin"] .fin-refreshbtn svg {
+  width: 18px;
+  height: 18px;
+}
+
+body[data-page="admin"] .fin-refreshbtn.is-loading::after {
+  border-color: rgba(91, 91, 214, 0.22);
+  border-top-color: var(--fin-primary);
+}
+
+/* ---------- Hero: the one dark surface ---------- */
+
+body[data-page="admin"] .own-hero.fin-balance {
+  padding: 18px 18px 14px;
+  border-radius: 24px;
+}
+
+body[data-page="admin"] .own-hero-value {
+  font-size: 2.25rem;
+}
+
+body[data-page="admin"] .own-hero-eyebrow {
+  font-size: 0.64rem;
+  letter-spacing: 0.09em;
+}
+
+body[data-page="admin"] .own-spark svg {
+  height: 46px;
+}
+
+/* ---------- Captions: a quiet label, an action read as a chip ---------- */
+
+body[data-page="admin"] #ownConsole .fin-sectionhead {
+  padding: 20px 4px 10px;
+  gap: 12px;
+}
+
+body[data-page="admin"] #ownConsole .own-receipt-label {
+  font-size: 0.68rem;
+  font-weight: 900;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--fin-caption);
+}
+
+body[data-page="admin"] #ownConsole .fin-seeall {
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: #eceeff;
+  color: var(--fin-primary);
+  font-size: 0.7rem;
+  font-weight: 900;
+}
+
+body[data-page="admin"] #ownConsole .fin-seeall-muted {
+  background: #f2f4f9;
+  color: #98a2b3;
+  font-weight: 800;
+}
+
+/* ---------- Bento: headline, three supports, one total ---------- */
+
+body[data-page="admin"] #ownConsole .own-money.fin-tiles {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+
+body[data-page="admin"] #ownConsole .own-money.fin-tiles > .stat-card {
+  grid-column: span 2;
+  min-height: 0;
+  padding: 12px 11px;
+  border: 1px solid var(--fin-line);
+  border-radius: 16px;
+  background: var(--fin-surface);
+  box-shadow: none;
+  justify-content: flex-start;
+  gap: 0;
+  transition: none;
+}
+
+body[data-page="admin"] #ownConsole .own-money.fin-tiles > .stat-span-2 {
+  grid-column: span 6;
+}
+
+body[data-page="admin"] #ownConsole .own-money.fin-tiles > .stat-card:hover {
+  transform: none;
+  border-color: var(--fin-line);
+  background: var(--fin-surface);
+  box-shadow: none;
+}
+
+/* The three supports: a colour dot, a tiny caption, one number. */
+body[data-page="admin"] #ownConsole .own-money.fin-tiles > .stat-card:not(.stat-span-2) .stat-top {
+  margin: 0 0 7px;
+  gap: 6px;
+}
+
+body[data-page="admin"] #ownConsole .own-money.fin-tiles > .stat-card:not(.stat-span-2) .stat-icon-wrap {
+  width: 7px;
+  height: 7px;
+  flex: 0 0 7px;
+  border-radius: 50%;
+  background: currentColor;
+  transition: none;
+}
+
+body[data-page="admin"] #ownConsole .own-money.fin-tiles > .stat-card:not(.stat-span-2) .stat-icon-wrap svg {
+  display: none;
+}
+
+body[data-page="admin"] #ownConsole .own-money.fin-tiles > .stat-card:not(.stat-span-2) .stat-label-text {
+  min-width: 0;
+  font-size: 0.54rem;
+  font-weight: 850;
+  letter-spacing: 0.04em;
+  color: var(--fin-caption);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+body[data-page="admin"] #ownConsole .own-money.fin-tiles > .stat-card:not(.stat-span-2) .stat-value {
+  font-size: 0.92rem;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+
+body[data-page="admin"] #ownConsole .own-money.fin-tiles > .stat-card:not(.stat-span-2) .stat-main {
+  gap: 0;
+}
+
+/* The headline: room to breathe, the number carrying the section. */
+body[data-page="admin"] #ownConsole .own-money.fin-tiles > .stat-span-2.stat-revenue {
+  padding: 15px 16px;
+  background: var(--fin-surface);
+  border-color: var(--fin-line);
+}
+
+body[data-page="admin"] #ownConsole .own-money.fin-tiles > .stat-span-2.stat-revenue:hover {
+  background: var(--fin-surface);
+  border-color: var(--fin-line);
+}
+
+body[data-page="admin"] #ownConsole .own-money.fin-tiles > .stat-span-2.stat-revenue .stat-top {
+  margin: 0 0 8px;
+  gap: 8px;
+}
+
+body[data-page="admin"] #ownConsole .own-money.fin-tiles > .stat-span-2.stat-revenue .stat-icon-wrap {
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+  transition: none;
+}
+
+body[data-page="admin"] #ownConsole .own-money.fin-tiles > .stat-span-2.stat-revenue .stat-icon-wrap svg {
+  display: block;
+  width: 16px;
+  height: 16px;
+}
+
+body[data-page="admin"] #ownConsole .own-money.fin-tiles > .stat-span-2.stat-revenue .stat-label-text {
+  font-size: 0.64rem;
+  letter-spacing: 0.08em;
+  color: var(--fin-caption);
+}
+
+body[data-page="admin"] #ownConsole .own-money.fin-tiles > .stat-span-2.stat-revenue .stat-value {
+  font-size: 1.7rem;
+  letter-spacing: -0.03em;
+}
+
+body[data-page="admin"] #ownConsole .own-money.fin-tiles > .stat-span-2.stat-revenue .stat-note {
+  margin-top: 2px;
+  padding: 2px 8px;
+  font-size: 0.66rem;
+}
+
+/* The total: a full-width strip, so the answer is impossible to miss. */
+body[data-page="admin"] #ownConsole .own-money.fin-tiles > .stat-span-2.stat-net {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border: 1px solid #dfe2ff;
+  border-radius: 16px;
+  background: #eef0ff;
+  box-shadow: none;
+}
+
+body[data-page="admin"] #ownConsole .own-money.fin-tiles > .stat-span-2.stat-net:hover {
+  background: #eef0ff;
+  border-color: #dfe2ff;
+}
+
+body[data-page="admin"] #ownConsole .own-money.fin-tiles > .stat-span-2.stat-net .stat-top {
+  margin: 0;
+  gap: 8px;
+}
+
+body[data-page="admin"] #ownConsole .own-money.fin-tiles > .stat-span-2.stat-net .stat-icon-wrap {
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  background: #e0e3ff;
+  color: var(--fin-primary);
+  transition: none;
+}
+
+body[data-page="admin"] #ownConsole .own-money.fin-tiles > .stat-span-2.stat-net .stat-icon-wrap svg {
+  display: block;
+  width: 15px;
+  height: 15px;
+}
+
+body[data-page="admin"] #ownConsole .own-money.fin-tiles > .stat-span-2.stat-net .stat-label-text {
+  font-size: 0.62rem;
+  letter-spacing: 0.07em;
+  color: #3f3fa8;
+}
+
+body[data-page="admin"] #ownConsole .own-money.fin-tiles > .stat-span-2.stat-net .stat-main {
+  gap: 2px;
+  text-align: right;
+}
+
+body[data-page="admin"] #ownConsole .own-money.fin-tiles > .stat-span-2.stat-net .stat-value,
+body[data-page="admin"] #ownConsole .own-money.fin-tiles > .stat-span-2.stat-net .stat-value.stat-emphasis {
+  font-size: 1.18rem;
+  letter-spacing: -0.02em;
+  color: #2f2fa0;
+}
+
+body[data-page="admin"] #ownConsole .own-money.fin-tiles > .stat-span-2.stat-net .stat-note {
+  justify-content: flex-end;
+  padding: 1px 7px;
+  font-size: 0.58rem;
+  background: #e1e4ff;
+  border-color: #d6daff;
+  color: #3f3fa8;
+}
+
+/* ---------- Cards and grouped lists ---------- */
+
+body[data-page="admin"] #ownConsole .fin-card {
+  padding: 14px;
+  border-color: var(--fin-line);
+  border-radius: 20px;
+  box-shadow: 0 8px 20px rgba(16, 24, 40, 0.05);
+}
+
+body[data-page="admin"] #mixList {
+  gap: 0;
+}
+
+body[data-page="admin"] #mixList .own-txn {
+  padding: 11px 0;
+  border: 0;
+  border-bottom: 1px solid var(--fin-line-soft);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+body[data-page="admin"] #mixList .own-txn:last-child {
+  border-bottom: 0;
+}
+
+body[data-page="admin"] #mixList .own-ic {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+}
+
+body[data-page="admin"] #mixList .own-ic svg {
+  width: 19px;
+  height: 19px;
+}
+
+/* The month's days and the day's sales are one surface, not a pile of cards. */
+body[data-page="admin"] #monthDays > .own-list,
+body[data-page="admin"] #daySalesList {
+  gap: 0;
+  padding: 4px 14px;
+  border: 1px solid var(--fin-line);
+  border-radius: 20px;
+  background: var(--fin-surface);
+  box-shadow: 0 8px 20px rgba(16, 24, 40, 0.05);
+}
+
+body[data-page="admin"] #monthDays .own-txn,
+body[data-page="admin"] #daySalesList .own-txn {
+  padding: 11px 0;
+  border: 0;
+  border-bottom: 1px solid var(--fin-line-soft);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+body[data-page="admin"] #monthDays .own-txn:last-child,
+body[data-page="admin"] #daySalesList .own-txn:last-child {
+  border-bottom: 0;
+}
+
+body[data-page="admin"] #ownConsole .own-date {
+  width: 44px;
+  padding: 6px 0;
+  border: 1px solid #e0e3f7;
+  border-radius: 12px;
+  background: #eef0ff;
+}
+
+body[data-page="admin"] #ownConsole .own-date-day {
+  font-size: 0.98rem;
+  color: var(--fin-primary);
+}
+
+body[data-page="admin"] #ownConsole .own-date-mon {
+  color: #7b83b8;
+}
+
+body[data-page="admin"] #ownConsole .own-total {
+  padding: 13px 14px;
+  border: 1px solid #dfe2ff;
+  border-radius: 16px;
+  background: #eef0ff;
+}
+
+body[data-page="admin"] #ownConsole .own-total .own-amt-value {
+  color: #2f2fa0;
+}
+
+/* ---------- Month and day controls ---------- */
+
+body[data-page="admin"] #ownConsole .fin-monthbar,
+body[data-page="admin"] #ownConsole .fin-daycard {
+  padding: 15px;
+}
+
+body[data-page="admin"] #ownConsole .own-prog-top {
+  font-size: 0.7rem;
+  color: var(--fin-muted);
+}
+
+body[data-page="admin"] #ownConsole .own-prog-track {
+  height: 8px;
+}
+
+body[data-page="admin"] #ownConsole .fin-daystep {
+  gap: 8px;
+}
+
+body[data-page="admin"] #ownConsole .fin-daystatus {
+  background: #f7f8fc;
+  border-color: var(--fin-line);
+}
+
+body[data-page="admin"] #ownConsole .fin-daynote {
+  font-size: 0.76rem;
+}
+
+/* ---------- Spending overview ---------- */
+
+body[data-page="admin"] #ownConsole .own-spend {
+  gap: 12px;
+}
+
+body[data-page="admin"] #ownConsole .own-donut {
+  flex-basis: 116px;
+}
+
+body[data-page="admin"] #ownConsole .own-donut svg {
+  width: 116px;
+}
+
+/* ---------- About these figures: a footnote, not a wall of text ---------- */
+
+body[data-page="admin"] #ownConsole .fin-about {
+  margin: 20px 4px 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--fin-line);
+}
+
+body[data-page="admin"] #ownConsole .fin-about summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  cursor: pointer;
+  font-size: 0.64rem;
+  font-weight: 900;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--fin-caption);
+}
+
+body[data-page="admin"] #ownConsole .fin-about summary::-webkit-details-marker {
+  display: none;
+}
+
+body[data-page="admin"] #ownConsole .fin-about summary::after {
+  content: "+";
+  font-size: 0.9rem;
+  font-weight: 800;
+  color: #98a2b3;
+}
+
+body[data-page="admin"] #ownConsole .fin-about[open] summary::after {
+  content: "\2212";
+}
+
+body[data-page="admin"] #ownConsole .fin-about .own-note {
+  margin: 8px 0 0;
+  padding: 0;
+  font-size: 0.7rem;
+  line-height: 1.55;
+}
+
+/* ---------- Shop header: real counts instead of a decorative bar ---------- */
+
+body[data-page="admin"] #ownConsole .fin-shophead {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  padding: 14px;
+  border-radius: 22px;
+  background: linear-gradient(135deg, #101a33 0%, #29336d 56%, #4a4ac4 100%);
+  color: #fff;
+  box-shadow: 0 16px 32px rgba(24, 31, 84, 0.26);
+}
+
+body[data-page="admin"] #ownConsole .fin-shopstat {
+  padding: 10px 6px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.1);
+  text-align: center;
+}
+
+body[data-page="admin"] #ownConsole .fin-shopstat span {
+  display: block;
+  font-size: 1.6rem;
+  font-weight: 900;
+  line-height: 1.1;
+}
+
+body[data-page="admin"] #ownConsole .fin-shopstat small {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.56rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.68);
+}
+
+body[data-page="admin"] #ownConsole .fin-shopcap {
+  grid-column: 1 / -1;
+  margin: 2px 2px 0;
+  font-size: 0.72rem;
+  line-height: 1.4;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+body[data-page="admin"] #ownConsole .dash-paper-card.fin-card {
+  border-color: var(--fin-line);
+  border-radius: 20px;
+}
+
+body[data-page="admin"] #ownConsole .fin-cardhead {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--fin-line);
+  background: var(--fin-surface);
+}
+
+body[data-page="admin"] #ownConsole .fin-cardhead h3 {
+  font-size: 0.95rem;
+  color: var(--fin-ink);
+}
+
+body[data-page="admin"] #ownConsole .fin-cardhead .btn {
+  min-height: 34px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+}
+
+body[data-page="admin"] #ownConsole .dash-paper-card .card-body {
+  padding: 14px;
+}
+
+body[data-page="admin"] #ownConsole .dash-paper-card .card-body > p.small {
+  font-size: 0.72rem;
+  line-height: 1.5;
+}
+
+body[data-page="admin"] #ownConsole .own-addrow {
+  padding: 12px;
+  border: 1px solid var(--fin-line);
+  border-radius: 16px;
+  background: #f7f8fc;
+}
+
+body[data-page="admin"] #ownConsole .own-addrow .input {
+  border-radius: 12px;
+  background: var(--fin-surface);
+}
+
+body[data-page="admin"] #ownConsole .own-row {
+  padding: 12px 2px;
+  border-bottom: 1px solid var(--fin-line-soft);
+}
+
+/* ---------- Short phones: keep the bento readable ---------- */
+
+@media (max-width: 370px) {
+  body[data-page="admin"] #ownConsole .own-money.fin-tiles {
+    gap: 6px;
+  }
+
+  body[data-page="admin"] #ownConsole .own-money.fin-tiles > .stat-card {
+    padding: 10px 9px;
+  }
+
+  body[data-page="admin"] #ownConsole .own-money.fin-tiles > .stat-card:not(.stat-span-2) .stat-label-text {
+    font-size: 0.5rem;
+    letter-spacing: 0.02em;
+  }
+
+  body[data-page="admin"] #ownConsole .own-money.fin-tiles > .stat-card:not(.stat-span-2) .stat-value {
+    font-size: 0.84rem;
+  }
+
+  body[data-page="admin"] #ownConsole .own-money.fin-tiles > .stat-span-2.stat-revenue .stat-value {
+    font-size: 1.5rem;
+  }
+}
+
+/* ---------- One button and input language ---------- */
+
+body[data-page="admin"] #ownConsole .btn {
+  border-radius: 12px;
+  font-family: inherit;
+  font-weight: 800;
+}
+
+body[data-page="admin"] #ownConsole .btn-secondary {
+  border: 1px solid var(--fin-line);
+  background: var(--fin-surface);
+  color: #344054;
+  box-shadow: none;
+}
+
+body[data-page="admin"] #ownConsole .btn-secondary:hover {
+  border-color: #dbe0ea;
+  background: #f7f8fc;
+  color: var(--fin-ink);
+}
+
+body[data-page="admin"] #ownConsole .btn-primary {
+  border: 1px solid var(--fin-primary);
+  background: var(--fin-primary);
+  color: #fff;
+  box-shadow: 0 6px 14px rgba(91, 91, 214, 0.24);
+}
+
+body[data-page="admin"] #ownConsole .btn-primary:hover {
+  border-color: var(--fin-primary-dark);
+  background: var(--fin-primary-dark);
+}
+
+body[data-page="admin"] #ownConsole .input {
+  border-color: var(--fin-line);
+  background: var(--fin-surface);
+  color: var(--fin-ink);
+}
+
+body[data-page="admin"] #ownConsole .input::placeholder {
+  color: #98a2b3;
+}
+
+body[data-page="admin"] #ownConsole .input:focus {
+  border-color: var(--fin-primary);
+  box-shadow: 0 0 0 3px rgba(91, 91, 214, 0.14);
+}
+
+/* The section context under the title is a sentence, not a label. */
+body[data-page="admin"] #ownConsole .fin-sub {
+  text-transform: none;
+  letter-spacing: 0;
+  font-weight: 600;
+  color: var(--fin-muted);
+}
+
+/* The headline's count sits opposite its caption, so the card reads
+   as one row of information rather than a number with a stray pill. */
+body[data-page="admin"] #ownConsole .own-money.fin-tiles > .stat-span-2.stat-revenue {
+  position: relative;
+}
+
+body[data-page="admin"] #ownConsole .own-money.fin-tiles > .stat-span-2.stat-revenue .stat-note {
+  position: absolute;
+  top: 15px;
+  right: 16px;
+  margin: 0;
+}

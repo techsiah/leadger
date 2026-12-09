@@ -139,6 +139,10 @@ const state = {
   dayKey: todayKolkata(),
   /** This browser's own grant uid, so the registry can say "this browser". */
   thisUid: null,
+  /** The signed-in owner, for the account sheet and the app-bar avatar. */
+  user: null,
+  /** This browser's grant, for the account sheet's role and browser label. */
+  grant: null,
 };
 
 /* =========================================================
@@ -166,7 +170,10 @@ export async function renderOwnerConsole(ctx) {
   if (!ctx) return;
 
   state.thisUid = (ctx.grant && ctx.grant.uid) || null;
+  state.user = ctx.user || null;
+  state.grant = ctx.grant || null;
   mountChips();
+  renderAvatar();
 
   if (!ctx.isAdmin) {
     try {
@@ -189,6 +196,8 @@ export async function renderOwnerConsole(ctx) {
   wireDay();
   wireShop();
   wireBell();
+  wireSheets();
+  wireSwipe();
 
   /* The section the browser came back to, so a reload keeps the owner
      where they were rather than dropping them on the default one. */
@@ -259,7 +268,7 @@ const TABS = [
     id: "money",
     label: "Money",
     icon: "money",
-    title: "Money",
+    title: "Home",
     sub: "Today, and the month so far",
   },
   {
@@ -274,14 +283,14 @@ const TABS = [
     label: "Day",
     icon: "day",
     title: "Day",
-    sub: "Close it, re-open it, and check it adds up",
+    sub: "Close, re-open, or check the day",
   },
   {
     id: "shop",
     label: "Shop",
     icon: "shop",
     title: "Shop",
-    sub: "What is sold, and who may sell it",
+    sub: "What you sell, and who may sell it",
   },
 ];
 
@@ -301,6 +310,240 @@ function mountChips() {
   });
 }
 
+/* =========================================================
+   App chrome — avatar and bottom sheets
+
+   A phone app does not send the owner to another page to answer
+   "who am I" or "how did today go", so both live in one bottom sheet
+   that slides over the pane. The markup is in admin.html; these are
+   the only handlers that open and close it.
+   ========================================================= */
+
+/** The signed-in owner's initials, or their Google photo. */
+function renderAvatar() {
+  const el = document.getElementById("finAvatar");
+  if (!el) return;
+  const user = state.user || {};
+  const name = user.displayName || user.email || "Owner";
+  if (user.photoURL) {
+    el.innerHTML = '<img src="' + escapeHtml(user.photoURL) + '" alt="" />';
+    el.classList.add("has-photo");
+    return;
+  }
+  const initials = String(name)
+    .replace(/[^a-zA-Z0-9 ]/g, "")
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part[0] || "")
+    .join("")
+    .toUpperCase();
+  el.classList.remove("has-photo");
+  el.textContent = initials || "Tx";
+}
+
+function sheetParts() {
+  return {
+    sheet: document.getElementById("finSheet"),
+    scrim: document.getElementById("finSheetScrim"),
+    title: document.getElementById("finSheetTitle"),
+    body: document.getElementById("finSheetBody"),
+    close: document.getElementById("finSheetClose"),
+  };
+}
+
+/* Closing animates, so the hide lands a beat later. A sheet re-opened
+   inside that beat (the bell tapped twice) must not be hidden by the
+   old timer. */
+let finSheetCloseTimer = 0;
+
+/** Paint the sheet body, then slide the sheet up from the bottom edge. */
+function openFinSheet(sheetTitle, bodyHtml) {
+  const { sheet, scrim, title, body } = sheetParts();
+  if (!sheet || !scrim || !title || !body) return;
+  clearTimeout(finSheetCloseTimer);
+  title.textContent = sheetTitle;
+  body.innerHTML = bodyHtml;
+  body.scrollTop = 0;
+  scrim.hidden = false;
+  sheet.hidden = false;
+  document.body.classList.add("fin-sheet-open");
+  requestAnimationFrame(() => {
+    scrim.classList.add("is-open");
+    sheet.classList.add("is-open");
+  });
+  sheet.querySelector(".fin-sheet-close")?.focus({ preventScroll: true });
+}
+
+function closeFinSheet() {
+  const { sheet, scrim } = sheetParts();
+  if (!sheet || !scrim || sheet.hidden) return;
+  scrim.classList.remove("is-open");
+  sheet.classList.remove("is-open");
+  document.body.classList.remove("fin-sheet-open");
+  clearTimeout(finSheetCloseTimer);
+  finSheetCloseTimer = setTimeout(() => {
+    sheet.hidden = true;
+    scrim.hidden = true;
+  }, 220);
+}
+
+function wireSheets() {
+  const { scrim } = sheetParts();
+  scrim?.addEventListener("click", closeFinSheet);
+  document.getElementById("finSheetClose")?.addEventListener("click", closeFinSheet);
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") closeFinSheet();
+  });
+  window.addEventListener("seva:owner-sheet", (event) => {
+    const name = event.detail && event.detail.name;
+    if (name === "account") openAccountSheet();
+    else if (name === "notifications") openNotificationsSheet();
+  });
+}
+
+function openAccountSheet() {
+  const user = state.user || {};
+  const name = user.displayName || user.email || "Owner";
+  const email = user.email || "Signed in with Google";
+  const role = state.grant && state.grant.role === "admin" ? "Owner" : "Shop";
+  const label = (state.grant && state.grant.label) || "This browser";
+  const avatar = user.photoURL
+    ? '<img src="' + escapeHtml(user.photoURL) + '" alt="" />'
+    : escapeHtml(
+        String(name)
+          .replace(/[^a-zA-Z0-9 ]/g, "")
+          .trim()
+          .split(/\s+/)
+          .slice(0, 2)
+          .map((part) => part[0] || "")
+          .join("")
+          .toUpperCase() || "Tx",
+      );
+
+  openFinSheet(
+    "Account",
+    '<div class="fin-account">' +
+      '<div class="fin-account-avatar">' + avatar + "</div>" +
+      '<div class="fin-account-meta">' +
+      '<p class="fin-account-name">' + escapeHtml(name) + "</p>" +
+      '<p class="fin-account-email">' + escapeHtml(email) + "</p>" +
+      '<p class="fin-account-browser"><span class="fin-role-pill">' + escapeHtml(role) + "</span> " + escapeHtml(label) + "</p>" +
+      "</div></div>" +
+      '<div class="fin-sheet-actions">' +
+      '<a class="fin-sheet-action" href="dashboard.html">' +
+      '<span class="fin-sheet-action-ico">' +
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>' +
+      "</span><span><strong>Open the shop app</strong><small>Record a sale or check a day</small></span></a>" +
+      '<a class="fin-sheet-action" href="index.html">' +
+      '<span class="fin-sheet-action-ico">' +
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11.5 12 3l9 8.5"/><path d="M5 10v11h14V10"/></svg>' +
+      "</span><span><strong>Home page</strong><small>Back to the gateway</small></span></a>" +
+      '<button type="button" class="fin-sheet-action fin-sheet-action-danger" data-fin-signout>' +
+      '<span class="fin-sheet-action-ico">' +
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>' +
+      "</span><span><strong>Sign out</strong><small>Ask to confirm first</small></span></button>" +
+      "</div>",
+  );
+
+  document.querySelector("[data-fin-signout]")?.addEventListener("click", () => {
+    closeFinSheet();
+    setTimeout(() => document.querySelector(".sidebar-footer .user-logout")?.click(), 180);
+  });
+}
+
+async function openNotificationsSheet() {
+  openFinSheet(
+    "Today at a glance",
+    '<div class="fin-sheet-loading"><span class="loading-pulse-dot"></span> Reading today&hellip;</div>',
+  );
+  try {
+    const todayKey = todayKolkata();
+    const [summary, dayState] = await Promise.all([
+      fetchTodaySummary(todayKey),
+      fetchDayState(todayKey),
+    ]);
+    const closed = !!(dayState && dayState.closed);
+    const rows =
+      '<div class="fin-notice-status ' + (closed ? "is-closed" : "is-open") + '">' +
+      '<span class="fin-notice-dot" aria-hidden="true"></span>' +
+      "<div><strong>" + (closed ? "Today is closed" : "Today is open") + "</strong>" +
+      '<small>' + escapeHtml(formatKolkataLong(new Date())) + "</small></div></div>" +
+      '<div class="fin-notice-grid">' +
+      '<div class="fin-notice-cell"><span>Taken</span><strong>' + escapeHtml(formatINR(summary.amountPaise)) + "</strong></div>" +
+      '<div class="fin-notice-cell"><span>Collected</span><strong>' + escapeHtml(formatINR(summary.paidPaise)) + "</strong></div>" +
+      '<div class="fin-notice-cell"><span>Due</span><strong>' + escapeHtml(formatINR(summary.duePaise)) + "</strong></div>" +
+      '<div class="fin-notice-cell"><span>Sales</span><strong>' + summary.count + "</strong></div>" +
+      "</div>" +
+      '<div class="fin-sheet-actions">' +
+      '<button type="button" class="fin-sheet-action" data-fin-open-day>' +
+      '<span class="fin-sheet-action-ico">' +
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>' +
+      "</span><span><strong>Open the Day screen</strong><small>Close, re-open, or check today's sales</small></span></button>" +
+      "</div>";
+    openFinSheet("Today at a glance", rows);
+    document.querySelector("[data-fin-open-day]")?.addEventListener("click", () => {
+      closeFinSheet();
+      setTimeout(() => activateTab("day"), 120);
+    });
+  } catch (err) {
+    openFinSheet(
+      "Today at a glance",
+      '<div class="fin-sheet-empty">' + escapeHtml(reportError(err)) + "</div>",
+    );
+  }
+}
+
+/**
+ * Swipe left/right to move between sections, the way a phone app would.
+ *
+ * Vertical scrolling must win: a thumb dragging a long ledger is not
+ * asking to change section, so a horizontal move has to be clearly
+ * larger than the vertical one. Interactive controls are skipped
+ * entirely, which keeps a horizontal drag over a date input or a
+ * button from being read as navigation.
+ */
+function wireSwipe() {
+  const root = document.getElementById("ownConsole");
+  if (!root) return;
+  let startX = 0;
+  let startY = 0;
+  let tracking = false;
+
+  root.addEventListener(
+    "touchstart",
+    (event) => {
+      if (document.body.classList.contains("fin-sheet-open")) return;
+      if (event.touches.length !== 1) return;
+      if (event.target.closest("input, textarea, select, button, a, [contenteditable='true']")) {
+        tracking = false;
+        return;
+      }
+      tracking = true;
+      startX = event.touches[0].clientX;
+      startY = event.touches[0].clientY;
+    },
+    { passive: true },
+  );
+
+  root.addEventListener(
+    "touchend",
+    (event) => {
+      if (!tracking) return;
+      tracking = false;
+      const touch = event.changedTouches && event.changedTouches[0];
+      if (!touch) return;
+      const dx = touch.clientX - startX;
+      const dy = touch.clientY - startY;
+      if (Math.abs(dx) < 64 || Math.abs(dx) < Math.abs(dy) * 1.4) return;
+      const index = TABS.findIndex((tab) => tab.id === state.tab);
+      const next = TABS[index + (dx < 0 ? 1 : -1)];
+      if (next) activateTab(next.id);
+    },
+    { passive: true },
+  );
+}
+
 /**
  * Show one section.
  *
@@ -312,6 +555,7 @@ function mountChips() {
  */
 async function activateTab(id) {
   const tab = TABS.find((t) => t.id === id) || TABS[0];
+  const previous = state.tab;
   state.tab = tab.id;
 
   document.querySelectorAll("#ownTabs .own-chip").forEach((btn) => {
@@ -321,9 +565,36 @@ async function activateTab(id) {
     else btn.removeAttribute("aria-current");
   });
 
+  /* The bottom bar is the only navigation on a phone, so it has to move
+     with the pane rather than waiting for a click on itself. */
+  document.querySelectorAll(".fin-tabbar [data-fin-tab]").forEach((btn) => {
+    const active = btn.getAttribute("data-fin-tab") === tab.id;
+    btn.classList.toggle("is-active", active);
+    if (active) btn.setAttribute("aria-current", "page");
+    else btn.removeAttribute("aria-current");
+  });
+
   document.querySelectorAll("#ownConsole .own-pane").forEach((pane) => {
     pane.hidden = pane.getAttribute("data-pane") !== tab.id;
   });
+
+  /* A phone app opens a section at the top and slides it in; keeping the
+     old scroll offset made a tab change feel like a page reload in place. */
+  const pane = document.querySelector('#ownConsole .own-pane[data-pane="' + tab.id + '"]');
+  if (pane) {
+    pane.scrollTop = 0;
+    pane.classList.remove("fin-pane-in");
+    void pane.offsetWidth;
+    pane.classList.add("fin-pane-in");
+  }
+
+  if (previous !== tab.id) {
+    try {
+      window.navigator.vibrate?.(6);
+    } catch {
+      /* Haptics are a nicety; a browser that refuses them is fine. */
+    }
+  }
 
   /* The sheet's own header follows the chip, so the receipt always says
      which question it is answering. */
@@ -427,26 +698,10 @@ function countNote(n, noun = "sale") {
 function wireBell() {
   const bell = document.getElementById("finBellBtn");
   if (!bell) return;
-  bell.addEventListener("click", async () => {
+  bell.addEventListener("click", () => {
     /* Reading the bell clears the unread mark, even if the read fails. */
     bell.querySelector(".fin-dot")?.remove();
-    try {
-      const todayKey = todayKolkata();
-      const [summary, dayState] = await Promise.all([
-        fetchTodaySummary(todayKey),
-        fetchDayState(todayKey),
-      ]);
-      toast(
-        "Today is " + (dayState.closed ? "closed" : "open") + ": " +
-        formatINR(summary.amountPaise) + " taken in " + summary.count +
-        (summary.count === 1 ? " sale" : " sales") + ", " +
-        formatINR(summary.duePaise) + " still due.",
-        "info",
-        5200
-      );
-    } catch (err) {
-      toast(reportError(err), "error");
-    }
+    openNotificationsSheet();
   });
 }
 
@@ -1888,6 +2143,9 @@ async function loadServicesList() {
   try {
     const services = await fetchServices({ includeInactive: true });
     updateSeedButton(services);
+    const activeCount = services.filter((s) => s.active).length;
+    const svcCount = document.getElementById("svcCount");
+    if (svcCount) svcCount.textContent = String(activeCount);
     list.innerHTML =
       services.map(serviceRow).join("") ||
       '<div class="own-loading">No services yet — use the box above.</div>';
@@ -2056,6 +2314,8 @@ async function loadAccessGrants() {
   if (!list) return;
   try {
     const grants = await listAccessGrants();
+    const deviceCount = document.getElementById("deviceCount");
+    if (deviceCount) deviceCount.textContent = String(grants.filter((g) => g.active).length);
     list.innerHTML = grants.length
       ? grants.map((g) => grantRow(g)).join("")
       : '<div class="own-loading">No trusted browsers yet.</div>';
