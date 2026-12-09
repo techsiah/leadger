@@ -166,6 +166,11 @@ const state = {
  * promoted without leaving the page. ctx.isAdmin is the shell's read
  * of the grant it already fetched, not an assumption from a session.
  */
+function setBootStatus(text) {
+  const status = document.getElementById("ownBootStatus");
+  if (status) status.textContent = text;
+}
+
 export async function renderOwnerConsole(ctx) {
   if (!ctx) return;
 
@@ -176,6 +181,7 @@ export async function renderOwnerConsole(ctx) {
   renderAvatar();
 
   if (!ctx.isAdmin) {
+    setBootStatus("Checking owner permission");
     try {
       await grantAdminAccess();
     } catch (err) {
@@ -190,6 +196,7 @@ export async function renderOwnerConsole(ctx) {
     }
   }
 
+  setBootStatus("Opening the ledger");
   showConsole();
   wireMoney();
   wireMonth();
@@ -216,8 +223,15 @@ export async function renderOwnerConsole(ctx) {
 
 /** Swap the boot screen out for the console, or for the locked card. */
 function showConsole() {
-  document.getElementById("ownBoot").hidden = true;
-  document.getElementById("ownConsole").hidden = false;
+  const boot = document.getElementById("ownBoot");
+  const consoleEl = document.getElementById("ownConsole");
+  if (boot) boot.hidden = true;
+  if (consoleEl) {
+    consoleEl.hidden = false;
+    consoleEl.classList.remove("fin-console-in");
+    void consoleEl.offsetWidth;
+    consoleEl.classList.add("fin-console-in");
+  }
 }
 
 /**
@@ -237,18 +251,32 @@ function renderLocked() {
   if (!host) return;
   host.hidden = false;
   host.innerHTML =
-    '<div class="ledger-loading-screen"><div class="ledger-loading-card">' +
-    '<div class="ledger-loading-emblem">' +
-    '<div class="emblem-icon own-gate">' +
+    '<div class="fin-locked-screen">' +
+    '<div class="dash-receipt-wrapper fin-wrap fin-boot-wrap" role="alert">' +
+    '<div class="auth-card receipt-card dash-receipt-card fin-phone fin-boot-card">' +
+    '<div class="receipt-inner dash-receipt-inner fin-inner fin-boot">' +
+    '<div class="fin-boot-head">' +
+    '<img class="fin-boot-logo" src="assets/logo-owner.svg" alt="" width="30" height="30" />' +
+    '<span class="fin-boot-brand">TrustX Ledger</span>' +
+    '<span class="fin-boot-badge is-locked">LOCKED</span>' +
+    "</div>" +
+    '<hr class="fin-boot-rule" />' +
+    '<div class="fin-boot-emblem is-locked" aria-hidden="true">' +
+    '<div class="fin-boot-emblem-core">' +
     svg("day") +
     "</div></div>" +
-    "<h2 class=\"ledger-loading-title\">The owner console is locked</h2>" +
-    '<p class="ledger-loading-sub">This page keeps the shop&rsquo;s money, its service list and the ' +
+    '<span class="fin-eyebrow">Owner console</span>' +
+    '<h2 class="fin-boot-title">Console locked</h2>' +
+    '<p class="fin-boot-sub">This page keeps the shop&rsquo;s money, its service list and the ' +
     "browsers allowed to open the ledger. Sign in with the owner&rsquo;s Google account to get in.</p>" +
-    '<div class="flex" style="gap:.5rem;justify-content:center;flex-wrap:wrap;margin-top:1rem;">' +
+    '<div class="fin-locked-actions">' +
     '<a class="btn btn-primary" href="admin-login.html?reason=not-admin">Switch account</a>' +
     '<a class="btn btn-secondary" href="admin-login.html">Sign in to the Owner console</a>' +
-    "</div></div></div>";
+    "</div>" +
+    '<div class="fin-boot-foot">OWNER ONLY &bull; TRUSTX LEDGER</div>' +
+    "</div></div>" +
+    '<div class="fin-boot-caption">TrustX Ledger &bull; Owner Console</div>' +
+    "</div></div>";
 }
 
 /* =========================================================
@@ -621,7 +649,31 @@ async function refreshPane() {
     else if (state.tab === "shop") await loadShop();
   } catch (err) {
     console.error("[trustx-ledger] owner console pane:", err);
+    clearPaneSkeletons(state.tab, err);
     toast(reportError(err), "error");
+  }
+}
+
+function clearPaneSkeletons(tabId, err) {
+  const msg = ownErrorMarkup(reportError(err));
+  if (tabId === "money") {
+    const hero = document.getElementById("moneyHeroValue");
+    if (hero && hero.querySelector(".skel")) hero.textContent = "—";
+    const split = document.getElementById("moneyHeroSplit");
+    if (split && split.querySelector(".skel")) split.innerHTML = "";
+    const spark = document.getElementById("moneySpark");
+    if (spark && spark.querySelector(".skel")) spark.innerHTML = "";
+    const today = document.getElementById("todayTiles");
+    if (today && today.querySelector(".skel")) today.innerHTML = msg;
+    for (const id of ["monthTiles", "mixList", "spendDonut", "spendLegend"]) {
+      const el = document.getElementById(id);
+      if (el && el.querySelector(".skel")) el.innerHTML = "";
+    }
+  } else if (tabId === "day") {
+    const tiles = document.getElementById("dayTiles");
+    if (tiles && tiles.querySelector(".skel")) tiles.innerHTML = msg;
+    const sales = document.getElementById("daySalesList");
+    if (sales && sales.querySelector(".skel")) sales.innerHTML = "";
   }
 }
 
@@ -1180,6 +1232,14 @@ async function loadMonth(force) {
 
   const todayKey = todayKolkata();
   const out = document.getElementById("monthDays");
+  const summaryTiles = document.getElementById("monthSummaryTiles");
+
+  if (summaryTiles && !summaryTiles.children.length) {
+    summaryTiles.innerHTML = skelTilesMarkup();
+  }
+  if (out && !out.children.length) {
+    out.innerHTML = '<div class="own-list">' + skelRowsMarkup(4) + "</div>";
+  }
 
   renderMonthProgress(yearMonth, todayKey, isFuture, isCurrent);
 
@@ -1407,6 +1467,14 @@ const METHOD_ICON = { cash: "cash", upi: "upi", card: "card", due: "due" };
 async function loadDay() {
   const dateKey = state.dayKey;
   const isToday = dateKey === todayKolkata();
+  const dayTilesEl = document.getElementById("dayTiles");
+  const daySalesEl = document.getElementById("daySalesList");
+  if (dayTilesEl && !dayTilesEl.children.length) {
+    dayTilesEl.innerHTML = skelTilesMarkup();
+  }
+  if (daySalesEl && !daySalesEl.children.length) {
+    daySalesEl.innerHTML = skelRowsMarkup(3);
+  }
 
   /* The month's heads, its leave marks and this day's figures are read
      for the same reason: they carry the day's state — closed, or shut
@@ -2140,6 +2208,9 @@ function serviceRow(s) {
 async function loadServicesList() {
   const list = document.getElementById("servicesList");
   if (!list) return;
+  if (!list.children.length) {
+    list.innerHTML = skelRowsMarkup(3);
+  }
   try {
     const services = await fetchServices({ includeInactive: true });
     updateSeedButton(services);
@@ -2312,6 +2383,9 @@ function grantRow(g) {
 async function loadAccessGrants() {
   const list = document.getElementById("devicesList");
   if (!list) return;
+  if (!list.children.length) {
+    list.innerHTML = skelRowsMarkup(2);
+  }
   try {
     const grants = await listAccessGrants();
     const deviceCount = document.getElementById("deviceCount");
@@ -2328,6 +2402,29 @@ async function loadAccessGrants() {
 /* =========================================================
    Small shared blocks of markup
    ========================================================= */
+
+function skelTilesMarkup() {
+  return (
+    '<div class="stat-card stat-span-2 fin-skel-card" aria-hidden="true"><span class="skel fin-skel-kicker"></span><span class="skel fin-skel-big"></span></div>' +
+    '<div class="stat-card fin-skel-card" aria-hidden="true"><span class="skel fin-skel-kicker"></span><span class="skel fin-skel-val"></span></div>' +
+    '<div class="stat-card fin-skel-card" aria-hidden="true"><span class="skel fin-skel-kicker"></span><span class="skel fin-skel-val"></span></div>' +
+    '<div class="stat-card fin-skel-card" aria-hidden="true"><span class="skel fin-skel-kicker"></span><span class="skel fin-skel-val"></span></div>' +
+    '<div class="stat-card stat-span-2 stat-net fin-skel-card" aria-hidden="true"><span class="skel fin-skel-kicker"></span><span class="skel fin-skel-val"></span></div>'
+  );
+}
+
+function skelRowsMarkup(count = 3) {
+  let out = "";
+  for (let i = 0; i < count; i++) {
+    out +=
+      '<div class="own-txn fin-skel-row" aria-hidden="true">' +
+      '<span class="skel fin-skel-ic"></span>' +
+      '<div class="own-row-main"><span class="skel fin-skel-line"></span><span class="skel fin-skel-line-sm"></span></div>' +
+      '<span class="skel fin-skel-amt"></span>' +
+      "</div>";
+  }
+  return out;
+}
 
 function ownStateMarkup(title, body) {
   return '<div class="state"><h3>' + escapeHtml(title) + "</h3><p>" + escapeHtml(body) + "</p></div>";

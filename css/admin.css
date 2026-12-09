@@ -29,63 +29,143 @@ body[data-page="admin"] {
 .own-gate .stat-icon { width: 34px; height: 34px; }
 .own-chip .stat-icon { width: 16px; height: 16px; }
 
-/* ---------- Boot / loading (same phone-receipt design as the console) ---------- */
+/* ---------- Boot / splash screen (matches Owner sign-in & console) ---------- */
 
-.fin-boot-wrap { padding: 1.5rem 0 2rem; }
+.fin-boot-wrap {
+  padding: 1.5rem 0 2rem;
+  text-align: center;
+}
+
+.fin-boot-card {
+  background: #f7f8fc;
+  animation: finBootIn 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
 
 .fin-boot {
   text-align: center;
-  padding: 2.2rem 1.4rem 2.4rem;
+  padding: 1.25rem 1.6rem 1.5rem;
+  background: #f7f8fc;
+}
+
+.fin-boot-head {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.fin-boot-logo {
+  flex: 0 0 auto;
+  border-radius: 9px;
+}
+
+.fin-boot-brand {
+  font-size: 0.95rem;
+  font-weight: 900;
+  letter-spacing: -0.01em;
+  color: #0b1220;
+  margin-right: auto;
+}
+
+.fin-boot-badge {
+  font-size: 0.58rem;
+  font-weight: 900;
+  letter-spacing: 0.14em;
+  color: var(--fin-primary);
+  background: #eceeff;
+  border: 1px solid #d7dbfb;
+  padding: 0.22rem 0.55rem;
+  border-radius: 999px;
+}
+
+.fin-boot-badge.is-locked {
+  color: #b42318;
+  background: #fee4e2;
+  border-color: #fbc5c0;
+}
+
+.fin-boot-rule {
+  border: 0;
+  border-top: 1px dashed #dfe3ee;
+  margin: 1rem 0 1.45rem;
 }
 
 .fin-boot-emblem {
   position: relative;
-  width: 68px;
-  height: 68px;
-  margin: 0 auto 1.25rem;
+  width: 72px;
+  height: 72px;
+  margin: 0 auto 1.15rem;
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
+.fin-boot-emblem::before {
+  content: "";
+  position: absolute;
+  inset: -8px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(91, 91, 214, 0.16), transparent 70%);
+  pointer-events: none;
+}
+
 .fin-boot-emblem .emblem-spinner {
   position: absolute;
   inset: 0;
-  border: 3.5px solid rgba(91, 91, 214, 0.16);
+  border: 3px solid rgba(91, 91, 214, 0.14);
   border-top-color: var(--fin-primary);
-  border-right-color: #9c9cf0;
+  border-right-color: #818cf8;
   border-radius: 50%;
   animation: spin 0.9s cubic-bezier(0.4, 0.1, 0.2, 0.9) infinite;
-  box-shadow: 0 0 16px rgba(91, 91, 214, 0.14);
+  box-shadow: 0 0 18px rgba(91, 91, 214, 0.16);
 }
 
-.fin-boot-emblem > svg {
+.fin-boot-emblem-core {
   position: relative;
   z-index: 1;
-  box-sizing: border-box;
-  width: 44px;
-  height: 44px;
-  padding: 11px;
-  background: #fff;
+  width: 48px;
+  height: 48px;
   border-radius: 16px;
+  background: #fff;
+  border: 1px solid #e4e7f5;
   color: var(--fin-primary);
-  border: 1px solid #e4e6f5;
-  box-shadow: 0 2px 8px rgba(16, 24, 40, 0.06);
-  animation: pulseScale 2s ease-in-out infinite;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 12px rgba(16, 24, 40, 0.07);
+  animation: pulseScale 2.2s ease-in-out infinite;
+}
+
+.fin-boot-emblem-core svg {
+  width: 22px;
+  height: 22px;
+}
+
+.fin-boot-emblem.is-locked .fin-boot-emblem-core {
+  color: #b42318;
+  background: #fff5f4;
+  border-color: #fbd5d2;
+  animation: none;
+}
+
+.fin-boot .fin-eyebrow {
+  display: block;
+  text-align: center;
 }
 
 .fin-boot-title {
-  font-size: 1.18rem;
-  font-weight: 900;
-  letter-spacing: -0.01em;
-  color: var(--fin-ink);
-  margin: 0 0 0.3rem;
+  font-size: 1.42rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: #0b1220;
+  margin: 0.25rem 0 0.4rem;
 }
 
 .fin-boot-sub {
-  margin: 0 0 1.2rem;
-  font-size: 0.8rem;
-  color: var(--fin-muted);
+  margin: 0 auto 1.25rem;
+  max-width: 280px;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  color: #7b8496;
 }
 
 .fin-boot-pill {
@@ -93,28 +173,272 @@ body[data-page="admin"] {
   align-items: center;
   gap: 0.5rem;
   background: #fff;
-  border: 1px solid #e7eaf2;
+  border: 1px solid #e5e8f2;
   padding: 0.45rem 0.95rem;
   border-radius: 999px;
-  font-size: 0.8rem;
-  font-weight: 700;
+  font-size: 0.78rem;
+  font-weight: 800;
   color: var(--fin-ink);
-  box-shadow: 0 2px 8px rgba(16, 24, 40, 0.06);
+  box-shadow: 0 2px 8px rgba(16, 24, 40, 0.05);
   margin-bottom: 1.1rem;
 }
 
 .fin-boot-progress {
-  height: 6px;
+  height: 4px;
   max-width: 220px;
-  margin: 0 auto;
-  background: var(--fin-track);
+  margin: 0 auto 1.25rem;
+  background: #e6e9f3;
   border-radius: 999px;
   overflow: hidden;
+  position: relative;
 }
 
 .fin-boot-progress .ledger-loading-bar {
   height: 100%;
   border-radius: 999px;
+}
+
+.fin-boot-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.64rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: #8a94a6;
+  text-transform: uppercase;
+  border-top: 1px solid #e4e7ef;
+  border-bottom: 1px solid #e4e7ef;
+  padding: 0.65rem 0.2rem;
+}
+
+.fin-boot-foot {
+  margin-top: 0.95rem;
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: #9aa3b2;
+}
+
+.fin-boot-caption {
+  margin-top: 1.4rem;
+  font-size: 0.75rem;
+  color: #8a94a6;
+}
+
+.fin-locked-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  margin-top: 1.15rem;
+}
+
+.fin-locked-actions .btn {
+  width: 100%;
+  min-height: 44px;
+  border-radius: 12px;
+  font-weight: 800;
+  justify-content: center;
+}
+
+.fin-locked-actions .btn-primary {
+  background: var(--fin-primary);
+  border-color: var(--fin-primary);
+  color: #fff;
+  box-shadow: 0 6px 14px rgba(91, 91, 214, 0.24);
+}
+
+.fin-locked-actions .btn-primary:hover {
+  background: var(--fin-primary-dark);
+  border-color: var(--fin-primary-dark);
+}
+
+.fin-locked-actions .btn-secondary {
+  background: #fff;
+  border: 1px solid #e2e5ee;
+  color: #344054;
+}
+
+/* Owner-themed overrides for shared loading primitives from style.css */
+body[data-page="admin"] .loading-pulse-dot {
+  background: var(--fin-primary);
+  box-shadow: 0 0 0 0 rgba(91, 91, 214, 0.65);
+  animation: finPulseGlow 1.6s infinite;
+}
+
+body[data-page="admin"] .ledger-loading-bar {
+  background: linear-gradient(90deg, var(--fin-primary) 0%, #818cf8 55%, #f5a623 100%);
+}
+
+body[data-page="admin"] .spinner {
+  border-color: rgba(91, 91, 214, 0.18);
+  border-top-color: var(--fin-primary);
+  border-right-color: #818cf8;
+}
+
+body[data-page="admin"] .state-loading-badge {
+  background: #fff;
+  border-color: #e8ecf4;
+  color: #344054;
+  box-shadow: 0 4px 12px rgba(16, 24, 40, 0.06);
+}
+
+@keyframes finPulseGlow {
+  0% {
+    transform: scale(0.95);
+    box-shadow: 0 0 0 0 rgba(91, 91, 214, 0.65);
+  }
+  70% {
+    transform: scale(1);
+    box-shadow: 0 0 0 6px rgba(91, 91, 214, 0);
+  }
+  100% {
+    transform: scale(0.95);
+    box-shadow: 0 0 0 0 rgba(91, 91, 214, 0);
+  }
+}
+
+@keyframes finBootIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* Cool slate skeleton loaders matching the Owner Console palette */
+body[data-page="admin"] .skel {
+  background: #e6e9f4;
+  border-radius: 8px;
+}
+
+body[data-page="admin"] .skel::after {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.8) 50%,
+    transparent 100%
+  );
+}
+
+body[data-page="admin"] .own-hero.fin-balance .skel {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+body[data-page="admin"] .own-hero.fin-balance .skel::after {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.28) 50%,
+    transparent 100%
+  );
+}
+
+.fin-skel-hero {
+  display: block;
+  width: 148px;
+  height: 36px;
+  margin-top: 4px;
+  border-radius: 10px;
+}
+
+.fin-skel-split {
+  display: block;
+  width: 78px;
+  height: 16px;
+  margin-top: 4px;
+  border-radius: 6px;
+}
+
+.fin-skel-spark {
+  display: block;
+  width: 100%;
+  height: 46px;
+  border-radius: 12px;
+}
+
+.fin-skel-card {
+  gap: 8px;
+  pointer-events: none;
+}
+
+.fin-skel-kicker {
+  display: block;
+  width: 56px;
+  height: 10px;
+  border-radius: 999px;
+}
+
+.fin-skel-big {
+  display: block;
+  width: 120px;
+  height: 26px;
+  margin-top: 6px;
+  border-radius: 8px;
+}
+
+.fin-skel-val {
+  display: block;
+  width: 68px;
+  height: 18px;
+  margin-top: 6px;
+  border-radius: 6px;
+}
+
+.fin-skel-row {
+  pointer-events: none;
+}
+
+.fin-skel-ic {
+  flex: 0 0 auto;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+}
+
+.fin-skel-line {
+  display: block;
+  width: 62%;
+  height: 13px;
+  border-radius: 6px;
+}
+
+.fin-skel-line-sm {
+  display: block;
+  width: 40%;
+  height: 10px;
+  margin-top: 6px;
+  border-radius: 5px;
+}
+
+.fin-skel-amt {
+  flex: 0 0 auto;
+  width: 58px;
+  height: 15px;
+  border-radius: 6px;
+}
+
+.fin-skel-donut {
+  display: block;
+  width: 112px;
+  height: 112px;
+  margin: 0 auto;
+  border-radius: 50%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fin-boot-card,
+  .fin-boot-emblem .emblem-spinner,
+  .fin-boot-emblem-core,
+  body[data-page="admin"] .loading-pulse-dot,
+  body[data-page="admin"] .skel::after,
+  body[data-page="admin"] .ledger-loading-bar,
+  body[data-page="admin"] #ownConsole {
+    animation: none !important;
+  }
 }
 
 /* ---------- Phone frame ---------- */
@@ -1043,6 +1367,7 @@ body[data-page="admin"] .content {
 }
 
 body[data-page="admin"] #ownBoot,
+body[data-page="admin"] .fin-locked-screen,
 body[data-page="admin"] #ownConsole {
   width: 100%;
   height: 100%;
@@ -1063,16 +1388,29 @@ body[data-page="admin"] #ownConsole[hidden] {
   display: none !important;
 }
 
-body[data-page="admin"] #ownBoot {
+body[data-page="admin"] #ownBoot,
+body[data-page="admin"] .fin-locked-screen {
   display: flex;
   align-items: center;
   justify-content: center;
   padding: calc(20px + var(--sat, 0px)) 18px calc(20px + var(--sab, 0px));
+  transition: opacity 180ms ease, transform 180ms ease;
+}
+
+body[data-page="admin"] #ownBoot.is-leaving {
+  opacity: 0;
+  transform: scale(0.98);
+  pointer-events: none;
+}
+
+body[data-page="admin"] #ownConsole.fin-console-in {
+  animation: finBootIn 260ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 /* The boot card is a splash, not a full-screen shell: it stays a
    centred card and leaves the phone edge to the console. */
-body[data-page="admin"] #ownBoot .fin-wrap {
+body[data-page="admin"] #ownBoot .fin-wrap,
+body[data-page="admin"] .fin-locked-screen .fin-wrap {
   width: 100%;
   max-width: var(--fin-app-max);
   height: auto;
@@ -1080,16 +1418,21 @@ body[data-page="admin"] #ownBoot .fin-wrap {
   padding: 0;
 }
 
-body[data-page="admin"] #ownBoot .fin-phone {
+body[data-page="admin"] #ownBoot .fin-phone,
+body[data-page="admin"] #ownBoot .fin-boot-card,
+body[data-page="admin"] .fin-locked-screen .fin-boot-card {
   height: auto;
   width: 100%;
+  background: #f7f8fc;
   border: 1px solid rgba(13, 21, 38, 0.08);
-  border-radius: 32px;
-  box-shadow: 0 30px 80px rgba(13, 21, 38, 0.24);
+  border-radius: 28px;
+  box-shadow: 0 24px 64px rgba(13, 21, 38, 0.2);
 }
 
-body[data-page="admin"] #ownBoot .fin-boot {
-  padding: 2.4rem 1.4rem 2.6rem;
+body[data-page="admin"] #ownBoot .fin-boot,
+body[data-page="admin"] .fin-locked-screen .fin-boot {
+  background: #f7f8fc;
+  padding: 1.25rem 1.6rem 1.5rem;
 }
 
 /* ---------- The app column ---------- */
