@@ -2193,8 +2193,8 @@ body[data-page="admin"] #ownConsole .own-pane {
 /* ---------- App bar: one line of identity ---------- */
 
 body[data-page="admin"] .fin-appbar {
-  padding: calc(10px + var(--sat, 0px)) 16px 10px;
-  background: rgba(242, 244, 250, 0.92);
+  padding: calc(12px + var(--sat, 0px)) 16px 11px;
+  background: rgba(244, 246, 251, 0.96);
   border-bottom: 1px solid rgba(16, 24, 40, 0.05);
 }
 

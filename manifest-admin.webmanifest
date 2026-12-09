@@ -9,7 +9,7 @@
   "display_override": ["standalone", "minimal-ui", "browser"],
   "orientation": "any",
   "background_color": "#f4f6fb",
-  "theme_color": "#5b5bd6",
+  "theme_color": "#f4f6fb",
   "categories": ["business", "finance", "productivity"],
   "lang": "en-IN",
   "dir": "ltr",
