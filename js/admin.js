@@ -552,12 +552,9 @@ function renderOwnMilestones(paidPaise) {
   strip.innerHTML =
     '<div class="fin-milestone-head">' +
     "<span>Today\u2019s milestones</span>" +
-    '<div class="fin-milestone-head-right">' +
     '<span class="fin-milestone-next">' +
     (info.collectedCount > 0 ? info.collectedCount + " collected" : "Goal: \u20B9500") +
     "</span>" +
-    '<button type="button" class="fin-milestone-testbtn" data-own-party-test title="Test party chime &amp; haptics">Party</button>' +
-    "</div>" +
     "</div>" +
     '<div class="fin-milestone-track" aria-hidden="true"><span class="fin-milestone-fill" style="width:' + info.pct + '%"></span></div>' +
     '<p class="fin-milestone-sub">' + escapeHtml(formatINR(info.remainingPaise)) + " away from \u20B9" + escapeHtml(info.nextRupees.toLocaleString("en-IN")) + "</p>" +
@@ -575,13 +572,6 @@ function renderOwnMilestones(paidPaise) {
       })
       .join("") +
     "</div>";
-
-  strip.querySelector("[data-own-party-test]")?.addEventListener("click", () => {
-    triggerMilestoneHaptic();
-    playMilestoneSound();
-    launchMilestonePartyBurst();
-    toast("Party chime & haptics tested!", "success");
-  });
 }
 
 function handleTodayPayment(paidPaise, isInitialBaseline) {
