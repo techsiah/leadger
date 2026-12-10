@@ -118,11 +118,108 @@
 
   <script type="module">
     /* index.html has no app shell, so it does not mount the topbar controls,
-       but it still installs the worker. Registering on the very first page a
-       shop visits means the shell is cached before they ever sign in, so the
-       installed app is offline-ready from the start. */
+       but it still installs the worker. When a browser already holds an
+       active trust grant, surface today's collectible ₹500 milestones and
+       party celebration right on the gateway receipt. */
     import { registerServiceWorker } from "./js/pwa.js";
+    import { initAuth, getAccessGrant } from "./js/auth.js";
+    import { fetchTodaySummary } from "./js/ledger.js";
+    import { formatINR, escapeHtml, todayKolkata } from "./js/utils.js";
+    import {
+      wireMilestoneAudioUnlock,
+      evaluateTodayPaymentMilestone,
+      nextMilestoneInfo,
+      milestoneBadgesModel,
+      playMilestoneSound,
+      triggerMilestoneHaptic,
+      launchMilestonePartyBurst,
+    } from "./js/milestones.js";
+
     registerServiceWorker();
+    wireMilestoneAudioUnlock();
+
+    const TROPHY_SVG =
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      '<path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/>' +
+      '<path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/>' +
+      '<path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/>' +
+      '<path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>';
+
+    function renderGatewayMilestones(paidPaise) {
+      const bootArea = document.getElementById("bootArea");
+      if (!bootArea) return;
+      const info = nextMilestoneInfo(paidPaise);
+      const badges = milestoneBadgesModel(paidPaise, 4);
+      const checkSvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>';
+      const lockSvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>';
+      const targetSvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg>';
+      const soundSvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>';
+
+      bootArea.innerHTML =
+        '<div class="milestone-board is-compact" aria-label="Today\'s earnings milestones">' +
+        '<div class="milestone-head">' +
+        '<div class="milestone-title-wrap">' +
+        '<span class="milestone-trophy-ico">' + TROPHY_SVG + "</span>" +
+        '<h3 class="milestone-title">Today: ' + escapeHtml(formatINR(paidPaise)) + "</h3>" +
+        "</div>" +
+        '<div class="milestone-head-actions">' +
+        '<span class="milestone-count-pill">' +
+        (info.collectedCount > 0 ? info.collectedCount + " collected" : "Goal: \u20B9500") +
+        "</span>" +
+        '<button type="button" class="milestone-sound-btn" id="gatewayPartyBtn" title="Celebrate &amp; test sound">' +
+        soundSvg +
+        "<span>Party</span>" +
+        "</button>" +
+        "</div>" +
+        "</div>" +
+        '<div class="milestone-track" aria-hidden="true"><span class="milestone-fill" style="width:' + info.pct + '%"></span></div>' +
+        '<p class="milestone-caption">' +
+        escapeHtml(formatINR(info.remainingPaise)) +
+        " more to unlock <strong>\u20B9" + escapeHtml(info.nextRupees.toLocaleString("en-IN")) + "</strong></p>" +
+        '<div class="milestone-badges">' +
+        badges
+          .map((b) => {
+            const cls = b.unlocked ? "is-unlocked" : b.isNext ? "is-next" : "is-locked";
+            const ico = b.unlocked ? checkSvg : b.isNext ? targetSvg : lockSvg;
+            return (
+              '<span class="milestone-badge ' + cls + '">' +
+              ico +
+              "<span>\u20B9" + escapeHtml(b.rupees.toLocaleString("en-IN")) + "</span>" +
+              "</span>"
+            );
+          })
+          .join("") +
+        "</div>" +
+        "</div>" +
+        '<a href="dashboard.html" class="btn-receipt-pay" style="text-decoration:none;">' +
+        "<span>OPEN TODAY\u2019S WORKSPACE</span>" +
+        '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>' +
+        "</a>";
+
+      document.getElementById("gatewayPartyBtn")?.addEventListener("click", () => {
+        triggerMilestoneHaptic();
+        playMilestoneSound();
+        launchMilestonePartyBurst();
+      });
+    }
+
+    (async () => {
+      try {
+        await initAuth();
+        const grant = await getAccessGrant();
+        if (!grant || grant.active !== true) return;
+        const todayKey = todayKolkata();
+        const summary = await fetchTodaySummary(todayKey);
+        renderGatewayMilestones(summary.paidPaise);
+        evaluateTodayPaymentMilestone({
+          dateKey: todayKey,
+          paidPaise: summary.paidPaise,
+          isInitialBaseline: true,
+        });
+      } catch {
+        /* Unauthenticated or offline gateway keeps the Sign In CTA untouched. */
+      }
+    })();
   </script>
 </body>
 </html>

@@ -305,6 +305,11 @@
     import {
       wireMilestoneAudioUnlock,
       evaluateTodayPaymentMilestone,
+      nextMilestoneInfo,
+      milestoneBadgesModel,
+      playMilestoneSound,
+      triggerMilestoneHaptic,
+      launchMilestonePartyBurst,
     } from "./js/milestones.js";
     import {
       formatINR,
@@ -313,7 +318,7 @@
       escapeHtml,
       todayKolkata,
     } from "./js/utils.js";
-    import { fetchTodaySummary, fetchServices, isNetworkError } from "./js/ledger.js";
+    import { fetchTodaySummary, fetchServices, subscribeDayHead, isNetworkError } from "./js/ledger.js";
     import { reportError } from "./js/auth.js";
     import { initAppShell } from "./js/shell.js";
     import { openSaleForm, onSaleRecorded } from "./js/sale-form.js";
@@ -430,6 +435,7 @@
         statBlock("icon-expenses", expIc, "Expenses", "statExpenses", "stat-expenses") +
         statBlock("icon-net", netIc, "Net", "statNet", "stat-net", true) +
         '</div>' +
+        '<section class="milestone-board" id="dashMilestoneBoard" aria-label="Today\'s earnings milestones"></section>' +
         '<div class="dash-columns mt-2">' +
         '<section class="card dash-paper-card" aria-label="Recent transactions">' +
         '<div class="card-header dash-card-header">' +
@@ -495,6 +501,122 @@
     /* ---------- Dashboard data + rendering ---------- */
 
     let milestoneBooted = false;
+    let partyBannerTimer = 0;
+    let stopTodayWatch = null;
+    let watchedDateKey = "";
+
+    const TROPHY_SVG =
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      '<path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/>' +
+      '<path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/>' +
+      '<path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/>' +
+      '<path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>';
+
+    function showPartyMilestoneToast({ rupees, paidPaise }) {
+      document.querySelector(".party-milestone-toast")?.remove();
+      clearTimeout(partyBannerTimer);
+
+      const info = nextMilestoneInfo(paidPaise);
+      const el = document.createElement("div");
+      el.className = "party-milestone-toast";
+      el.setAttribute("role", "status");
+      el.setAttribute("aria-live", "polite");
+      el.innerHTML =
+        '<div class="party-milestone-ico">' + TROPHY_SVG + "</div>" +
+        '<div class="party-milestone-copy">' +
+        "<strong>\u20B9" + escapeHtml(rupees.toLocaleString("en-IN")) + " Milestone Collected!</strong>" +
+        "<small>Today\u2019s earnings hit " + escapeHtml(formatINR(paidPaise)) + " \u2022 Next: \u20B9" + escapeHtml(info.nextRupees.toLocaleString("en-IN")) + "</small>" +
+        "</div>" +
+        '<span class="party-milestone-pill">' + info.collectedCount + " won</span>";
+
+      const dismiss = () => {
+        clearTimeout(partyBannerTimer);
+        el.classList.add("is-leaving");
+        setTimeout(() => el.remove(), 220);
+      };
+      el.addEventListener("click", dismiss);
+      document.body.appendChild(el);
+      requestAnimationFrame(() => el.classList.add("is-open"));
+      partyBannerTimer = setTimeout(dismiss, 5800);
+    }
+
+    function renderMilestoneBoard(paidPaise) {
+      const board = document.getElementById("dashMilestoneBoard");
+      if (!board) return;
+      const info = nextMilestoneInfo(paidPaise);
+      const badges = milestoneBadgesModel(paidPaise, 5);
+      const checkSvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>';
+      const lockSvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>';
+      const targetSvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg>';
+      const soundSvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>';
+
+      board.innerHTML =
+        '<div class="milestone-head">' +
+        '<div class="milestone-title-wrap">' +
+        '<span class="milestone-trophy-ico">' + TROPHY_SVG + "</span>" +
+        '<h3 class="milestone-title">Today\u2019s Earnings Milestones</h3>' +
+        "</div>" +
+        '<div class="milestone-head-actions">' +
+        '<span class="milestone-count-pill">' +
+        (info.collectedCount > 0
+          ? info.collectedCount + " collected"
+          : "First goal: \u20B9500") +
+        "</span>" +
+        '<button type="button" class="milestone-sound-btn" id="dashMilestoneTestBtn" title="Test party sound &amp; haptics">' +
+        soundSvg +
+        "<span>Test party</span>" +
+        "</button>" +
+        "</div>" +
+        "</div>" +
+        '<div class="milestone-track" aria-hidden="true"><span class="milestone-fill" style="width:' + info.pct + '%"></span></div>' +
+        '<p class="milestone-caption">' +
+        escapeHtml(formatINR(info.remainingPaise)) +
+        " more to unlock <strong>\u20B9" +
+        escapeHtml(info.nextRupees.toLocaleString("en-IN")) +
+        "</strong> \u2022 Collect every \u20B9500 step!</p>" +
+        '<div class="milestone-badges">' +
+        badges
+          .map((b) => {
+            const cls = b.unlocked ? "is-unlocked" : b.isNext ? "is-next" : "is-locked";
+            const ico = b.unlocked ? checkSvg : b.isNext ? targetSvg : lockSvg;
+            return (
+              '<span class="milestone-badge ' + cls + '">' +
+              ico +
+              "<span>\u20B9" + escapeHtml(b.rupees.toLocaleString("en-IN")) + "</span>" +
+              "</span>"
+            );
+          })
+          .join("") +
+        "</div>";
+
+      document.getElementById("dashMilestoneTestBtn")?.addEventListener("click", () => {
+        triggerMilestoneHaptic();
+        playMilestoneSound();
+        launchMilestonePartyBurst();
+        toast("Party chime & haptics ready! Every \u20B9500 unlocks a trophy.", "success");
+      });
+    }
+
+    function watchTodayMilestones() {
+      const todayKey = todayKolkata();
+      if (watchedDateKey === todayKey && stopTodayWatch) return;
+      if (typeof stopTodayWatch === "function") {
+        stopTodayWatch();
+        stopTodayWatch = null;
+      }
+      watchedDateKey = todayKey;
+      stopTodayWatch = subscribeDayHead(todayKey, (snap) => {
+        const collectedPaise = Number(snap.counters && snap.counters.collectedPaise) || 0;
+        renderMilestoneBoard(collectedPaise);
+        evaluateTodayPaymentMilestone({
+          dateKey: todayKey,
+          paidPaise: collectedPaise,
+          isInitialBaseline: snap.initial && !milestoneBooted,
+          onMilestone: showPartyMilestoneToast,
+        });
+        if (!snap.initial) loadDashboardData();
+      });
+    }
 
     async function loadDashboardData({ force = false } = {}) {
       const body = document.getElementById("recentBody");
@@ -505,17 +627,12 @@
         const summary = await fetchTodaySummary(todayKey, { force });
         renderStats(summary);
         renderRecent(summary);
+        renderMilestoneBoard(summary.paidPaise);
         evaluateTodayPaymentMilestone({
           dateKey: todayKey,
           paidPaise: summary.paidPaise,
           isInitialBaseline: !milestoneBooted,
-          onMilestone: ({ rupees, paidPaise }) => {
-            toast(
-              "Milestone hit! \u20B9" + rupees.toLocaleString("en-IN") + " collected today (" + formatINR(paidPaise) + ").",
-              "success",
-              5200
-            );
-          },
+          onMilestone: showPartyMilestoneToast,
         });
         milestoneBooted = true;
         if (sub) sub.textContent = formatKolkataLong(new Date()) + " \u00B7 Asia/Kolkata";
@@ -712,9 +829,11 @@
         /* A sale saved in the dialog updates the figures in place. */
         onSaleRecorded(() => loadDashboardData());
         await renderDashboard();
+        watchTodayMilestones();
       },
       onDayChange: () => {
         milestoneBooted = false;
+        watchTodayMilestones();
         loadDashboardData();
       },
     });

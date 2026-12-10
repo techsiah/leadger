@@ -3022,3 +3022,61 @@ body[data-page="admin"] .fin-milestone-empty {
   font-size: 0.72rem;
   color: var(--fin-muted);
 }
+
+body[data-page="admin"] .fin-milestone-strip {
+  margin-top: 12px;
+}
+
+body[data-page="admin"] .fin-milestone-head-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+body[data-page="admin"] .fin-milestone-testbtn {
+  border: 1px solid #dfe2fb;
+  background: #f7f8fc;
+  color: var(--fin-primary);
+  border-radius: 999px;
+  padding: 2px 9px;
+  font-family: inherit;
+  font-size: 0.66rem;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+body[data-page="admin"] .fin-milestone-testbtn:active {
+  transform: scale(0.95);
+}
+
+body[data-page="admin"] .fin-milestone-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  border: 1px solid #e6e9f4;
+  background: #f7f8fc;
+  color: var(--fin-muted);
+}
+
+body[data-page="admin"] .fin-milestone-badge svg {
+  width: 12px;
+  height: 12px;
+  flex: none;
+}
+
+body[data-page="admin"] .fin-milestone-badge.is-unlocked {
+  background: linear-gradient(135deg, #eef0ff 0%, #fef3d0 100%);
+  border-color: #d7dbfb;
+  color: #2f2fa0;
+}
+
+body[data-page="admin"] .fin-milestone-badge.is-next {
+  border-style: dashed;
+  border-color: var(--fin-primary);
+  background: #f5f6ff;
+  color: var(--fin-primary);
+}

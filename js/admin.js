@@ -85,9 +85,11 @@ import {
   wireMilestoneAudioUnlock,
   evaluateTodayPaymentMilestone,
   nextMilestoneInfo,
+  milestoneBadgesModel,
   readMilestoneState,
   playMilestoneSound,
   triggerMilestoneHaptic,
+  launchMilestonePartyBurst,
   browserNotificationStatus,
   requestBrowserNotifications,
 } from "./milestones.js";
@@ -538,9 +540,54 @@ function showMilestoneBanner(milestone) {
   milestoneBannerTimer = window.setTimeout(dismiss, 5200);
 }
 
+function renderOwnMilestones(paidPaise) {
+  const strip = document.getElementById("ownMilestoneStrip");
+  if (!strip) return;
+  const info = nextMilestoneInfo(paidPaise);
+  const badges = milestoneBadgesModel(paidPaise, 4);
+  const checkSvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>';
+  const targetSvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg>';
+  const lockSvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>';
+
+  strip.innerHTML =
+    '<div class="fin-milestone-head">' +
+    "<span>Today\u2019s milestones</span>" +
+    '<div class="fin-milestone-head-right">' +
+    '<span class="fin-milestone-next">' +
+    (info.collectedCount > 0 ? info.collectedCount + " collected" : "Goal: \u20B9500") +
+    "</span>" +
+    '<button type="button" class="fin-milestone-testbtn" data-own-party-test title="Test party chime &amp; haptics">Party</button>' +
+    "</div>" +
+    "</div>" +
+    '<div class="fin-milestone-track" aria-hidden="true"><span class="fin-milestone-fill" style="width:' + info.pct + '%"></span></div>' +
+    '<p class="fin-milestone-sub">' + escapeHtml(formatINR(info.remainingPaise)) + " away from \u20B9" + escapeHtml(info.nextRupees.toLocaleString("en-IN")) + "</p>" +
+    '<div class="fin-milestone-chips">' +
+    badges
+      .map((b) => {
+        const cls = b.unlocked ? "is-unlocked" : b.isNext ? "is-next" : "is-locked";
+        const ico = b.unlocked ? checkSvg : b.isNext ? targetSvg : lockSvg;
+        return (
+          '<span class="fin-milestone-badge ' + cls + '">' +
+          ico +
+          "<span>\u20B9" + escapeHtml(b.rupees.toLocaleString("en-IN")) + "</span>" +
+          "</span>"
+        );
+      })
+      .join("") +
+    "</div>";
+
+  strip.querySelector("[data-own-party-test]")?.addEventListener("click", () => {
+    triggerMilestoneHaptic();
+    playMilestoneSound();
+    launchMilestonePartyBurst();
+    toast("Party chime & haptics tested!", "success");
+  });
+}
+
 function handleTodayPayment(paidPaise, isInitialBaseline) {
   const safePaid = Math.max(0, Math.round(Number(paidPaise) || 0));
   state.todayPaidPaise = safePaid;
+  renderOwnMilestones(safePaid);
   return evaluateTodayPaymentMilestone({
     dateKey: todayKolkata(),
     paidPaise: safePaid,
@@ -639,7 +686,8 @@ async function openNotificationsSheet() {
     document.querySelector("[data-fin-test-milestone]")?.addEventListener("click", () => {
       triggerMilestoneHaptic();
       playMilestoneSound();
-      toast("Milestone sound & haptics tested.", "success");
+      launchMilestonePartyBurst();
+      toast("Party chime & haptics tested!", "success");
     });
     document.querySelector("[data-fin-enable-push]")?.addEventListener("click", async (event) => {
       const btn = event.currentTarget;

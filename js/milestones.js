@@ -1,14 +1,15 @@
 /* =========================================================
-   TrustX Ledger — Today payment milestones, sound & haptics
+   TrustX Ledger — Today payment milestones, party burst, sound & haptics
    -----------------------------------------------------------------
    Notifies the owner/shop whenever today's collected payments cross
    each ₹500 step (₹500, ₹1,000, ₹1,500, ₹2,000, ...).
 
-   Three signals fire together:
-     1. Haptics  — crisp triple pulse via navigator.vibrate()
-     2. Sound    — synthesized Web Audio harmonic chime (with
-                   cha-ching.mp3 fallback if AudioContext is locked)
-     3. Notice   — in-app banner + browser Notification (when granted)
+   Four signals fire together:
+     1. Haptics  — celebratory multi-pulse via navigator.vibrate()
+     2. Sound    — synthesized Web Audio ascending party chord chime
+                   (with cha-ching.mp3 fallback if AudioContext is locked)
+     3. Party    — confetti + gold/silver coin shower across the viewport
+     4. Notice   — collectible badge unlock + banner + browser Notification
    ========================================================= */
 
 import { formatINR } from "./utils.js";
@@ -19,6 +20,18 @@ export const MILESTONE_STEP_RUPEES = 500;
 
 const STORAGE_PREFIX = "trustx:milestone:";
 const CHA_CHING_URL = new URL("../assets/cha-ching.mp3", import.meta.url).href;
+const GOLD_COIN_URL = new URL("../assets/coin-gold.svg", import.meta.url).href;
+const SILVER_COIN_URL = new URL("../assets/coin-silver.svg", import.meta.url).href;
+
+const CONFETTI_COLORS = [
+  "#f5a623",
+  "#1f7a42",
+  "#5b5bd6",
+  "#ef4444",
+  "#38bdf8",
+  "#a855f7",
+  "#fbbf24",
+];
 
 let audioCtx = null;
 let audioUnlocked = false;
@@ -60,7 +73,36 @@ export function nextMilestoneInfo(paidPaise) {
     100,
     Math.max(0, Math.round(((paise - stepBasePaise) / MILESTONE_STEP_PAISE) * 100)),
   );
-  return { currentRupees, nextRupees, remainingPaise, pct };
+  return {
+    currentRupees,
+    nextRupees,
+    remainingPaise,
+    pct,
+    collectedCount: Math.floor(currentRupees / MILESTONE_STEP_RUPEES),
+  };
+}
+
+/**
+ * Build the collectible milestone badges list for `paidPaise`.
+ * Always includes all unlocked steps plus at least the next 2 upcoming
+ * steps (minimum `minCount` badges total) so staff always see what they
+ * collected and the next targets to earn.
+ */
+export function milestoneBadgesModel(paidPaise, minCount = 4) {
+  const { currentRupees, nextRupees } = nextMilestoneInfo(paidPaise);
+  const maxRupees = Math.max(
+    minCount * MILESTONE_STEP_RUPEES,
+    nextRupees + MILESTONE_STEP_RUPEES,
+  );
+  const badges = [];
+  for (let r = MILESTONE_STEP_RUPEES; r <= maxRupees; r += MILESTONE_STEP_RUPEES) {
+    badges.push({
+      rupees: r,
+      unlocked: r <= currentRupees,
+      isNext: r === nextRupees,
+    });
+  }
+  return badges;
 }
 
 /* ---------------- Local persistence per business day ---------------- */
@@ -112,11 +154,11 @@ function writeMilestoneState(dateKey, state) {
 
 /* ---------------- Haptics ---------------- */
 
-/** Crisp triple-pulse haptic pattern for payment milestones. */
+/** Celebratory multi-pulse haptic pattern for payment milestones. */
 export function triggerMilestoneHaptic() {
   try {
     if (typeof window !== "undefined" && window.navigator && typeof window.navigator.vibrate === "function") {
-      return window.navigator.vibrate([28, 45, 38, 45, 80]);
+      return window.navigator.vibrate([32, 42, 42, 42, 90, 48, 120]);
     }
   } catch {
     /* Browsers without Vibration API simply skip haptics. */
@@ -124,7 +166,7 @@ export function triggerMilestoneHaptic() {
   return false;
 }
 
-/* ---------------- Web Audio chime ---------------- */
+/* ---------------- Web Audio party chime ---------------- */
 
 function ensureAudioContext() {
   if (typeof window === "undefined") return null;
@@ -180,8 +222,8 @@ function playFallbackAudio() {
 }
 
 /**
- * Play a warm, ascending 4-note fintech chime (C5 -> E5 -> G5 -> C6)
- * with a soft octave harmonic sparkle on the final bloom.
+ * Play a warm, ascending celebratory party chime (C5 -> E5 -> G5 -> C6
+ * with a bright E6/G6 sparkle chord bloom).
  */
 export async function playMilestoneSound() {
   const ctx = ensureAudioContext();
@@ -201,16 +243,17 @@ export async function playMilestoneSound() {
 
     const now = ctx.currentTime + 0.015;
     const master = ctx.createGain();
-    master.gain.setValueAtTime(0.42, now);
+    master.gain.setValueAtTime(0.45, now);
     master.connect(ctx.destination);
 
-    /* Ascending C major triad -> octave bloom (Hz). */
+    /* Ascending C major fanfare -> celebratory chord bloom (Hz). */
     const notes = [
-      { freq: 523.25, delay: 0.0, dur: 0.28, gain: 0.26 },
-      { freq: 659.25, delay: 0.075, dur: 0.3, gain: 0.28 },
+      { freq: 523.25, delay: 0.0, dur: 0.28, gain: 0.25 },
+      { freq: 659.25, delay: 0.075, dur: 0.3, gain: 0.27 },
       { freq: 783.99, delay: 0.15, dur: 0.34, gain: 0.3 },
-      { freq: 1046.5, delay: 0.23, dur: 0.62, gain: 0.38 },
-      { freq: 1567.98, delay: 0.26, dur: 0.48, gain: 0.12 },
+      { freq: 1046.5, delay: 0.225, dur: 0.72, gain: 0.36 },
+      { freq: 1318.51, delay: 0.255, dur: 0.68, gain: 0.2 },
+      { freq: 1567.98, delay: 0.285, dur: 0.64, gain: 0.16 },
     ];
 
     for (const n of notes) {
@@ -251,6 +294,81 @@ export async function playMilestoneSound() {
   }
 }
 
+/* ---------------- Party confetti + coin burst ---------------- */
+
+/**
+ * Shower celebratory confetti ribbons and spinning coins across the screen.
+ * Purely decorative (`pointer-events: none`), auto-removes cleanly, and
+ * skips animation when the user prefers reduced motion.
+ */
+export function launchMilestonePartyBurst() {
+  if (typeof document === "undefined" || !document.body) return;
+  try {
+    if (
+      typeof window !== "undefined" &&
+      window.matchMedia &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      return;
+    }
+  } catch {
+    /* Ignore matchMedia errors. */
+  }
+
+  const wrap = document.createElement("div");
+  wrap.className = "party-confetti-overlay";
+  wrap.setAttribute("aria-hidden", "true");
+
+  const CONFETTI_COUNT = 34;
+  for (let i = 0; i < CONFETTI_COUNT; i++) {
+    const piece = document.createElement("span");
+    piece.className = "party-confetti" + (i % 3 === 0 ? " is-ribbon" : i % 5 === 0 ? " is-dot" : "");
+    const left = 6 + Math.random() * 88;
+    const drift = (Math.random() - 0.5) * 220;
+    const fall = 520 + Math.random() * 440;
+    const spin = (Math.random() < 0.5 ? -1 : 1) * (360 + Math.random() * 540);
+    const delay = Math.round(Math.random() * 340);
+    const dur = Math.round(1350 + Math.random() * 750);
+    const color = CONFETTI_COLORS[i % CONFETTI_COLORS.length];
+
+    piece.style.left = left.toFixed(1) + "%";
+    piece.style.backgroundColor = color;
+    piece.style.setProperty("--cx", drift.toFixed(0) + "px");
+    piece.style.setProperty("--cy", fall.toFixed(0) + "px");
+    piece.style.setProperty("--cr", spin.toFixed(0) + "deg");
+    piece.style.animationDelay = delay + "ms";
+    piece.style.animationDuration = dur + "ms";
+    wrap.appendChild(piece);
+  }
+
+  const COIN_COUNT = 10;
+  for (let i = 0; i < COIN_COUNT; i++) {
+    const coin = document.createElement("img");
+    coin.className = "party-coin";
+    coin.alt = "";
+    coin.decoding = "async";
+    coin.src = i % 2 === 0 ? GOLD_COIN_URL : SILVER_COIN_URL;
+    const left = 12 + Math.random() * 76;
+    const drift = (Math.random() - 0.5) * 180;
+    const fall = 480 + Math.random() * 380;
+    const size = Math.round(20 + Math.random() * 12);
+    const delay = Math.round(Math.random() * 260);
+    const dur = Math.round(1450 + Math.random() * 600);
+
+    coin.style.left = left.toFixed(1) + "%";
+    coin.style.width = size + "px";
+    coin.style.height = size + "px";
+    coin.style.setProperty("--cx", drift.toFixed(0) + "px");
+    coin.style.setProperty("--cy", fall.toFixed(0) + "px");
+    coin.style.animationDelay = delay + "ms";
+    coin.style.animationDuration = dur + "ms";
+    wrap.appendChild(coin);
+  }
+
+  document.body.appendChild(wrap);
+  window.setTimeout(() => wrap.remove(), 2600);
+}
+
 /* ---------------- Browser notification helper ---------------- */
 
 export function browserNotificationStatus() {
@@ -271,7 +389,7 @@ function showBrowserNotification(rupees, paidPaise) {
   if (typeof window === "undefined" || !("Notification" in window)) return;
   if (window.Notification.permission !== "granted") return;
   try {
-    const title = "₹" + rupees.toLocaleString("en-IN") + " milestone reached!";
+    const title = "🎉 ₹" + rupees.toLocaleString("en-IN") + " milestone unlocked!";
     const body = "Today's collected payments hit " + formatINR(paidPaise) + ".";
     const n = new window.Notification(title, {
       body,
@@ -295,12 +413,13 @@ function showBrowserNotification(rupees, paidPaise) {
  * `dateKey`, the current highest ₹500 step is saved quietly as today's
  * starting baseline so opening an already-busy day does not blast an alert
  * for past sales. Any subsequent step crossed during the session fires
- * sound, haptics, and callback `onMilestone`.
+ * party confetti, sound, haptics, and callback `onMilestone`.
  */
 export function evaluateTodayPaymentMilestone({
   dateKey,
   paidPaise,
   isInitialBaseline = false,
+  party = true,
   onMilestone = null,
 } = {}) {
   if (!dateKey) return { crossed: [], highestRupees: 0 };
@@ -332,6 +451,7 @@ export function evaluateTodayPaymentMilestone({
 
   triggerMilestoneHaptic();
   playMilestoneSound();
+  if (party) launchMilestonePartyBurst();
   showBrowserNotification(topRupees, paidPaise);
 
   if (typeof onMilestone === "function") {

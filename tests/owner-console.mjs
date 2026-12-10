@@ -32,6 +32,8 @@ import {
   milestoneLevelForPaise,
   detectCrossedMilestones,
   nextMilestoneInfo,
+  milestoneBadgesModel,
+  launchMilestonePartyBurst,
   evaluateTodayPaymentMilestone,
 } from "../js/milestones.js";
 
@@ -592,7 +594,19 @@ test("payment milestones step cleanly at every ₹500 boundary", () => {
     nextRupees: 2000,
     remainingPaise: 46900,
     pct: 6,
+    collectedCount: 3,
   });
+
+  assert.deepEqual(milestoneBadgesModel(153100, 4), [
+    { rupees: 500, unlocked: true, isNext: false },
+    { rupees: 1000, unlocked: true, isNext: false },
+    { rupees: 1500, unlocked: true, isNext: false },
+    { rupees: 2000, unlocked: false, isNext: true },
+    { rupees: 2500, unlocked: false, isNext: false },
+  ]);
+
+  /* Safe no-op outside a DOM. */
+  launchMilestonePartyBurst();
 
   const hits = [];
   const res = evaluateTodayPaymentMilestone({
