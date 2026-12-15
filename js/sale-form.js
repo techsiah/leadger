@@ -63,6 +63,15 @@ const ICON_SALE =
 const ICON_CAMERA_SM =
   '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>';
 
+/**
+ * The letter that picks each payment method.
+ *
+ * C and U are the two the shop uses on almost every sale, so they take
+ * their initials outright. Card cannot use `c` and Due takes `d`, so card
+ * is `r` — the only letter in "card" that is not already spoken for.
+ */
+const METHOD_KEYS = { c: "cash", u: "upi", r: "card", d: "due" };
+
 /* ---------------- State ---------------- */
 
 let overlay = null;
@@ -224,11 +233,12 @@ function saleFormMarkup() {
     '<div class="field">' +
     "<label>Payment method</label>" +
     '<div class="seg-row" id="methodRow" role="group" aria-label="Payment method">' +
-    '<button type="button" class="seg-btn seg-cash is-active" data-method="cash">' + ICON_CASH + 'Cash</button>' +
-    '<button type="button" class="seg-btn seg-upi" data-method="upi">' + ICON_UPI + 'UPI</button>' +
-    '<button type="button" class="seg-btn seg-card" data-method="card">' + ICON_CARD + 'Card</button>' +
-    '<button type="button" class="seg-btn seg-due" data-method="due">' + ICON_DUE + 'Due</button>' +
+    '<button type="button" class="seg-btn seg-cash is-active" data-method="cash" aria-pressed="true" aria-keyshortcuts="C" title="Cash (C)">' + ICON_CASH + 'Cash</button>' +
+    '<button type="button" class="seg-btn seg-upi" data-method="upi" aria-pressed="false" aria-keyshortcuts="U" title="UPI (U)">' + ICON_UPI + 'UPI</button>' +
+    '<button type="button" class="seg-btn seg-card" data-method="card" aria-pressed="false" aria-keyshortcuts="R" title="Card (R)">' + ICON_CARD + 'Card</button>' +
+    '<button type="button" class="seg-btn seg-due" data-method="due" aria-pressed="false" aria-keyshortcuts="D" title="Due (D)">' + ICON_DUE + 'Due</button>' +
     "</div>" +
+    '<span class="field-hint">Press C, U, R or D to pick one.</span>' +
     '<span class="field-hint" id="methodHint">Recorded as paid.</span>' +
     "</div>" +
 
@@ -540,6 +550,25 @@ window.addEventListener("seva:new-txn", () => openSaleForm());
 
 /* ---------------- Wiring ---------------- */
 
+/**
+ * Make one payment method the chosen one.
+ *
+ * The module variable and the chips are always written together here so a
+ * tap and a key press cannot disagree about what the sale is recorded as —
+ * and the hint under the chips is refreshed by updateTotal, which is what
+ * tells the shopkeeper, in words, what the choice means.
+ */
+function setPaymentMethod(method) {
+  if (!overlay || !isPaymentMethod(method)) return;
+  paymentMethod = method;
+  overlay.querySelectorAll("#methodRow .seg-btn").forEach((btn) => {
+    const active = btn.dataset.method === method;
+    btn.classList.toggle("is-active", active);
+    btn.setAttribute("aria-pressed", String(active));
+  });
+  updateTotal();
+}
+
 function wire(root) {
   const addBox = root.querySelector("#addServiceBox");
 
@@ -587,11 +616,26 @@ function wire(root) {
   }
 
   root.querySelectorAll("#methodRow .seg-btn").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      paymentMethod = btn.dataset.method;
-      root.querySelectorAll("#methodRow .seg-btn").forEach((b) => b.classList.toggle("is-active", b === btn));
-      updateTotal();
-    });
+    btn.addEventListener("click", () => setPaymentMethod(btn.dataset.method));
+  });
+
+  /* Letter keys pick the method, so a sale can be entered without
+     reaching for the mouse between the rate and the save button. Only
+     while this dialog is the one on top, and never while a keystroke is
+     going into a field: typing "c" in the customer name or the service
+     search must still type a "c". */
+  document.addEventListener("keydown", (event) => {
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    if (!root.classList.contains("is-open")) return;
+    const openModals = document.querySelectorAll(".modal-overlay.is-open");
+    if (openModals.length && openModals[openModals.length - 1] !== root) return;
+    if (event.key.length !== 1) return;
+    const target = event.target;
+    if (target && (target.isContentEditable || /^(input|textarea|select)$/i.test(target.tagName || ""))) return;
+    const method = METHOD_KEYS[event.key.toLowerCase()];
+    if (!method) return;
+    event.preventDefault();
+    setPaymentMethod(method);
   });
 
   root.querySelector("#saleForm").addEventListener("submit", onSave);

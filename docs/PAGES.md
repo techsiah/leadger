@@ -346,7 +346,7 @@ the closest services as chips, `Add it as a service`, `Hide`. Choosing any servi
 | Quantity | `#qtyInput` | `min=1 max=100000 step=1` |
 | Rate ₹ | `#rateInput` | text + `inputmode="decimal"`, parsed to paise |
 | Total | derived | `quantity × rate`, never typed |
-| Payment method * | radio group | cash · upi · card · due |
+| Payment method * | radio group | cash · upi · card · due (keys <kbd>C</kbd> <kbd>U</kbd> <kbd>R</kbd> <kbd>D</kbd>) |
 | Customer | `#customerInput` | `maxlength=120`, optional |
 
 ### Row actions — `txnActionButtons(t, { closed })`
@@ -368,6 +368,7 @@ the closest services as chips, `Add it as a service`, `Hide`. Choosing any servi
 | <kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>Shift</kbd>+<kbd>N</kbd> | Scan a receipt | `js/image-receipt.js` at module load |
 | <kbd>Esc</kbd> | Close the topmost overlay, else the sidebar | `js/app.js`, document level |
 | <kbd>↑</kbd> <kbd>↓</kbd> <kbd>Home</kbd> <kbd>End</kbd> <kbd>Enter</kbd> <kbd>Tab</kbd> | Service picker navigation and commit | `js/service-picker.js` |
+| <kbd>C</kbd> <kbd>U</kbd> <kbd>R</kbd> <kbd>D</kbd> | Payment method in the sale dialog: Cash · UPI · Card · Due — ignored while typing in a field | `js/sale-form.js` |
 | <kbd>Enter</kbd> / <kbd>Space</kbd> | Open the file picker from the drop zone | `js/image-receipt.js` |
 
 ---
