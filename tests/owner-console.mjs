@@ -328,6 +328,38 @@ test("a finished month is judged whole, not up to its last entry", () => {
   assert.equal(monthBounds("2026-04").days, 30, "April");
 });
 
+test("the update introduction is shown once, then remembered", () => {
+  /* An announcement that comes back every visit is a nag; one that is
+     never marked as seen is a nag forever. Both halves are pinned here:
+     the storage key names the feature it introduced, the gate reads it
+     before the dialog opens, and every exit writes it. */
+  assert.match(
+    mod,
+    /const WHATS_NEW_KEY = "trustx\.owner-whats-new\.[a-z-]+\.v1"/,
+    "the introduction is remembered under a key that belongs to this feature",
+  );
+  assert.match(mod, /state\.whatsNew = !whatsNewSeen\(\)/);
+
+  const open = mod.slice(mod.indexOf("function openWhatsNew"), mod.indexOf("function dismissWhatsNew"));
+  assert.match(open, /if \(!state\.whatsNew\) return;/, "an open must check it has not been seen");
+
+  const dismiss = mod.slice(
+    mod.indexOf("function dismissWhatsNew"),
+    mod.indexOf("async function revealMonthCompare"),
+  );
+  assert.match(dismiss, /markWhatsNewSeen\(\)/, "every exit must remember the introduction");
+  assert.match(dismiss, /closeModal\(/, "and close the dialog it opened");
+
+  /* The install offer opens over this same screen on a first visit. One
+     dialog at a time is the difference between an introduction and a pile. */
+  assert.match(mod, /querySelector\("\.modal-overlay\.is-open"\)/);
+
+  /* The dialog the module reaches for has to be on the page. */
+  for (const id of ["ownWhatsNew", "ownWhatsNewShow", "ownWhatsNewLater", "ownWhatsNewClose"]) {
+    assert.ok(pageIds().has(id), "admin.html is missing " + id);
+  }
+});
+
 test("a day with no head cannot be closed from the console", () => {
   /* closeDay() refuses a headless day, so the button must be hidden rather
      than left to fail after a confirm the owner already answered. */

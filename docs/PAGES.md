@@ -238,6 +238,13 @@ folded off day heads rather than summed from sales, so it costs one query per
 month instead of a read per sale; the hero's delta costs one extra cached
 month of heads, and the mix, donut and day-sales list cost nothing at all.
 
+The first visit after an update announces the new piece once: a dialog over
+the Money pane with a miniature of the two bars and a **Show me** that jumps
+to the card and rings it briefly. Every exit writes
+`trustx.owner-whats-new.month-compare.v1`, so it never returns; the card's
+**New** tag lasts the session and is gone next visit. It waits for a clear
+screen, since the first-visit install offer opens over the same pane.
+
 **Month** opens with a day-X-of-D progress bar (pure calendar math), then
 lists the month's recorded days as one row per day — date block,
 sales, state, taken, spent and net — with the month's own total as a closing

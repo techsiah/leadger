@@ -206,7 +206,7 @@
                        the owner reads the gap before reading the numbers. -->
                   <div class="fin-card own-compare" id="moneyCompareCard" hidden>
                     <div class="fin-sectionhead">
-                      <span class="own-receipt-label" style="margin:0;">Month vs month</span>
+                      <span class="own-receipt-label" style="margin:0;">Month vs month <span class="own-compare-new" id="moneyCompareNew" hidden>New</span></span>
                       <span class="own-compare-pill" id="moneyCompareDelta" hidden></span>
                     </div>
                     <p class="own-compare-sub" id="moneyCompareSub"></p>
@@ -437,6 +437,50 @@
           </div>
         </div>
       </main>
+    </div>
+  </div>
+
+  <!-- ---------- What's new : shown once, on the owner's first visit
+       after an update. Static copy only, so it is safe in the page. ---------- -->
+  <div class="modal-overlay own-whatsnew-overlay" id="ownWhatsNew" role="dialog" aria-modal="true" aria-labelledby="ownWhatsNewTitle">
+    <div class="own-whatsnew" role="document">
+      <button type="button" class="own-whatsnew-close modal-close" id="ownWhatsNewClose" aria-label="Close">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+
+      <p class="own-whatsnew-badge">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M18.4 5.6l-2.8 2.8M8.4 15.6l-2.8 2.8"/></svg>
+        New in the owner console
+      </p>
+
+      <h2 class="own-whatsnew-title" id="ownWhatsNewTitle">Month vs month</h2>
+      <p class="own-whatsnew-sub">Your month, beside the same days of last month &mdash; so a month in progress never reads as a collapse.</p>
+
+      <div class="own-whatsnew-demo" aria-hidden="true">
+        <div class="own-whatsnew-demo-head">
+          <span>Like for like</span>
+          <span class="own-whatsnew-demo-pill">+&#8377;1,240 &middot; 6.8%</span>
+        </div>
+        <div class="own-whatsnew-demo-row">
+          <span class="own-whatsnew-demo-name">This month</span>
+          <span class="own-whatsnew-demo-track"><span class="own-whatsnew-demo-fill is-now" style="width:100%"></span></span>
+        </div>
+        <div class="own-whatsnew-demo-row">
+          <span class="own-whatsnew-demo-name">Last month</span>
+          <span class="own-whatsnew-demo-track"><span class="own-whatsnew-demo-fill is-prev" style="width:88%"></span></span>
+        </div>
+      </div>
+
+      <ul class="own-whatsnew-points">
+        <li><strong>Like for like.</strong> Both months are read up to today&rsquo;s day number.</li>
+        <li><strong>Ahead or behind.</strong> The pill carries the rupee gap and the percentage &mdash; green ahead, red behind.</li>
+        <li><strong>Quiet when it cannot tell.</strong> No data for last month, and the card stays hidden rather than printing &#8377;0.</li>
+      </ul>
+
+      <div class="own-whatsnew-actions">
+        <button type="button" class="own-whatsnew-btn is-ghost" id="ownWhatsNewLater">Got it</button>
+        <button type="button" class="own-whatsnew-btn is-primary" id="ownWhatsNewShow">Show me</button>
+      </div>
     </div>
   </div>
 

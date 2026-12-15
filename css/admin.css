@@ -3087,6 +3087,13 @@ body[data-page="admin"] .own-compare {
   padding: 16px 16px 18px;
 }
 
+/* "Month vs month" + the New tag + the delta pill, on a narrow phone:
+   let the pill fall to its own line rather than squeezing the title. */
+body[data-page="admin"] .own-compare .fin-sectionhead {
+  flex-wrap: wrap;
+  row-gap: 6px;
+}
+
 body[data-page="admin"] .own-compare[hidden] {
   display: none;
 }
@@ -3177,4 +3184,261 @@ body[data-page="admin"] .own-compare-pill.is-up {
 body[data-page="admin"] .own-compare-pill.is-down {
   background: #fdecea;
   color: #c0392b;
+}
+
+/* A "New" tag on the card the introduction is about, kept for the session
+   it was first announced in and gone on the next visit. */
+body[data-page="admin"] .own-compare-new {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  vertical-align: 1px;
+  font-size: 0.55rem;
+  font-weight: 900;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: #2f2fa0;
+  background: linear-gradient(135deg, #eef0ff 0%, #fef3d0 100%);
+  border: 1px solid #d7dbfb;
+}
+body[data-page="admin"] .own-compare-new[hidden] {
+  display: none;
+}
+
+/* Whatever the introduction points at gets one short ring, so "Show me"
+   lands on the card rather than leaving the owner to hunt for it. */
+body[data-page="admin"] .own-spotlit {
+  animation: own-spotlit 2.4s ease both;
+}
+
+@keyframes own-spotlit {
+  0% { box-shadow: 0 0 0 0 rgba(91, 91, 214, 0.45), 0 8px 24px rgba(16, 24, 40, 0.06); }
+  30% { box-shadow: 0 0 0 7px rgba(91, 91, 214, 0.18), 0 14px 34px rgba(16, 24, 40, 0.14); }
+  100% { box-shadow: 0 0 0 0 rgba(91, 91, 214, 0), 0 8px 24px rgba(16, 24, 40, 0.06); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body[data-page="admin"] .own-spotlit { animation: none; box-shadow: 0 0 0 3px rgba(91, 91, 214, 0.3); }
+}
+
+/* ---------- What's new: one introduction per feature ---------- */
+
+body[data-page="admin"] .own-whatsnew-overlay {
+  align-items: center;
+  padding: 20px 16px;
+  background: rgba(13, 18, 34, 0.62);
+  -webkit-backdrop-filter: blur(7px);
+  backdrop-filter: blur(7px);
+  z-index: 120;
+}
+
+body[data-page="admin"] .own-whatsnew {
+  position: relative;
+  width: 100%;
+  max-width: 400px;
+  padding: 26px 22px 20px;
+  border-radius: 28px;
+  background:
+    radial-gradient(circle at 100% 0%, rgba(129, 140, 248, 0.3), transparent 55%),
+    radial-gradient(circle at 0% 100%, rgba(245, 166, 35, 0.14), transparent 55%),
+    linear-gradient(180deg, #ffffff 0%, #f7f8fd 100%);
+  box-shadow: 0 28px 70px rgba(16, 24, 40, 0.38);
+  overflow: hidden;
+  opacity: 0;
+  transform: translateY(18px) scale(0.96);
+  transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease;
+}
+
+body[data-page="admin"] .own-whatsnew-overlay.is-open .own-whatsnew {
+  opacity: 1;
+  transform: none;
+}
+
+body[data-page="admin"] .own-whatsnew-close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(16, 24, 40, 0.06);
+  color: var(--fin-muted);
+  cursor: pointer;
+}
+body[data-page="admin"] .own-whatsnew-close svg { width: 15px; height: 15px; }
+body[data-page="admin"] .own-whatsnew-close:active { transform: scale(0.92); }
+
+body[data-page="admin"] .own-whatsnew-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 12px;
+  padding: 5px 11px 5px 9px;
+  border-radius: 999px;
+  font-size: 0.62rem;
+  font-weight: 900;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  color: #2f2fa0;
+  background: linear-gradient(135deg, #eef0ff 0%, #fef3d0 100%);
+  border: 1px solid #d7dbfb;
+}
+body[data-page="admin"] .own-whatsnew-badge svg { width: 13px; height: 13px; flex: none; }
+
+body[data-page="admin"] .own-whatsnew-title {
+  margin: 0;
+  font-size: 1.7rem;
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  color: var(--fin-ink);
+}
+
+body[data-page="admin"] .own-whatsnew-sub {
+  margin: 6px 0 16px;
+  font-size: 0.86rem;
+  line-height: 1.5;
+  font-weight: 600;
+  color: #5b6478;
+}
+
+body[data-page="admin"] .own-whatsnew-demo {
+  padding: 13px 14px 15px;
+  border-radius: 18px;
+  background: #f4f6fb;
+  border: 1px solid #e7eaf3;
+}
+
+body[data-page="admin"] .own-whatsnew-demo-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+  font-size: 0.7rem;
+  font-weight: 800;
+  color: var(--fin-muted);
+}
+
+body[data-page="admin"] .own-whatsnew-demo-pill {
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  color: #12805c;
+  background: #e8f7f0;
+}
+
+body[data-page="admin"] .own-whatsnew-demo-row {
+  display: grid;
+  grid-template-columns: 54px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+}
+body[data-page="admin"] .own-whatsnew-demo-row + .own-whatsnew-demo-row { margin-top: 9px; }
+
+body[data-page="admin"] .own-whatsnew-demo-name {
+  font-size: 0.66rem;
+  font-weight: 800;
+  color: var(--fin-muted);
+  white-space: nowrap;
+}
+
+body[data-page="admin"] .own-whatsnew-demo-track {
+  height: 9px;
+  border-radius: 999px;
+  background: #e3e7f2;
+  overflow: hidden;
+}
+
+body[data-page="admin"] .own-whatsnew-demo-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  transform-origin: left center;
+  animation: own-whatsnew-grow 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+body[data-page="admin"] .own-whatsnew-demo-fill.is-now {
+  background: linear-gradient(90deg, var(--fin-primary) 0%, #818cf8 100%);
+  animation-delay: 0.12s;
+}
+body[data-page="admin"] .own-whatsnew-demo-fill.is-prev {
+  background: linear-gradient(90deg, #c3c9ea 0%, #dfe3f5 100%);
+  animation-delay: 0.24s;
+}
+
+@keyframes own-whatsnew-grow {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+body[data-page="admin"] .own-whatsnew-points {
+  margin: 16px 0 18px;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+body[data-page="admin"] .own-whatsnew-points li {
+  position: relative;
+  padding-left: 22px;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: #4b5568;
+}
+body[data-page="admin"] .own-whatsnew-points li::before {
+  content: "\2713";
+  position: absolute;
+  left: 0;
+  top: 1px;
+  width: 15px;
+  height: 15px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: #eef0ff;
+  color: var(--fin-primary);
+  font-size: 0.55rem;
+  font-weight: 900;
+}
+body[data-page="admin"] .own-whatsnew-points strong { color: var(--fin-ink); font-weight: 900; }
+
+body[data-page="admin"] .own-whatsnew-actions {
+  display: grid;
+  grid-template-columns: 1fr 1.25fr;
+  gap: 10px;
+}
+
+body[data-page="admin"] .own-whatsnew-btn {
+  min-height: 44px;
+  border-radius: 14px;
+  border: 0;
+  font-family: inherit;
+  font-size: 0.86rem;
+  font-weight: 900;
+  cursor: pointer;
+  transition: transform 0.12s ease, box-shadow 0.2s ease;
+}
+body[data-page="admin"] .own-whatsnew-btn:active { transform: scale(0.97); }
+body[data-page="admin"] .own-whatsnew-btn.is-ghost {
+  background: #eef0f7;
+  color: #4b5568;
+}
+body[data-page="admin"] .own-whatsnew-btn.is-primary {
+  color: #fff;
+  background: linear-gradient(135deg, var(--fin-primary) 0%, var(--fin-primary-dark) 100%);
+  box-shadow: 0 10px 22px rgba(91, 91, 214, 0.35);
+}
+
+body[data-page="admin"] .own-whatsnew-btn:focus-visible,
+body[data-page="admin"] .own-whatsnew-close:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(91, 91, 214, 0.35);
 }

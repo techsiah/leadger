@@ -648,6 +648,16 @@ and the percentage, green ahead and red behind, and the card hides itself when l
 had nothing recorded by this point. The hero's delta line uses the same span, so the two
 figures cannot tell different stories.
 
+**The first visit after an update introduces it — once.** A new feature the owner has not
+seen before is announced in a dialog over the Money pane: what it measures, a miniature of
+the two bars, and a **Show me** that closes the dialog, jumps to the card and gives it one
+short ring. Every exit writes `trustx.owner-whats-new.month-compare.v1` to `localStorage`,
+so the same announcement never returns; the card's own **New** tag rides along for that
+session and is gone on the next visit. The key names the feature, so the next update gets
+its own introduction rather than inheriting this one's dismissal. It waits for a clear
+screen first, because the first-visit install offer opens over the same pane — one dialog
+at a time.
+
 **Month gaps are found, not hidden.** A finished month is scanned whole; a past month used
 to be scanned only as far as its last recorded day, which quietly declared every later day
 outside the ledger. Days with nothing on them are listed by name under the table.

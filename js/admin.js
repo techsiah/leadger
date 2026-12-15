@@ -35,7 +35,7 @@
    shop. See docs/PAGES.md.
    ========================================================= */
 
-import { toast, confirm, setLoading } from "./app.js";
+import { toast, confirm, setLoading, openModal, closeModal } from "./app.js";
 import {
   formatINR,
   formatDateKey,
@@ -165,6 +165,8 @@ const state = {
   stopTodayWatch: null,
   /** Which business day `stopTodayWatch` is currently observing. */
   watchedDateKey: "",
+  /** True while this session may still show the update introduction. */
+  whatsNew: false,
 };
 
 /* =========================================================
@@ -199,6 +201,9 @@ export async function renderOwnerConsole(ctx) {
   state.thisUid = (ctx.grant && ctx.grant.uid) || null;
   state.user = ctx.user || null;
   state.grant = ctx.grant || null;
+  /* Decided before the first pane paints, so the card's "New" tag and the
+     introduction agree about whether this is the first look. */
+  state.whatsNew = !whatsNewSeen();
   mountChips();
 
   if (!ctx.isAdmin) {
@@ -227,12 +232,14 @@ export async function renderOwnerConsole(ctx) {
   wireBell();
   wireSheets();
   wireSwipe();
+  wireWhatsNew();
 
   /* The section the browser came back to, so a reload keeps the owner
      where they were rather than dropping them on the default one. */
   const wanted = new URLSearchParams(window.location.search).get("tab");
   await activateTab(TABS.some((t) => t.id === wanted) ? wanted : state.tab);
   watchTodayMilestones();
+  scheduleWhatsNew();
 
   /* The shell owns the business-day clock and hands us the tick when it
      rolls over, so a console left open across it cannot go on reporting
@@ -480,6 +487,151 @@ function openAccountSheet() {
     closeFinSheet();
     setTimeout(() => document.querySelector(".sidebar-footer .user-logout")?.click(), 180);
   });
+}
+
+/* =========================================================
+   What's new
+
+   One introduction per feature, shown once. The owner opens this screen
+   to read the shop's money, not a changelog — so the announcement gets
+   one visit, remembers itself on the device, and never comes back. The
+   storage key names the feature it announced, so the next feature gets
+   its own key instead of inheriting this one's dismissal.
+   ========================================================= */
+
+/** Where "the owner has seen the month-vs-month introduction" lives. */
+const WHATS_NEW_KEY = "trustx.owner-whats-new.month-compare.v1";
+
+/**
+ * localStorage, or null.
+ *
+ * The try wraps the read of the global too: private-mode Safari throws on
+ * touching localStorage at all. This is a nicety — it must never be the
+ * thing that takes the console down.
+ */
+function whatsNewStore() {
+  try {
+    if (typeof localStorage === "undefined") return null;
+    return localStorage;
+  } catch {
+    return null;
+  }
+}
+
+/** True once this device has been shown the introduction. */
+function whatsNewSeen() {
+  const store = whatsNewStore();
+  if (!store) return false;
+  try {
+    return store.getItem(WHATS_NEW_KEY) !== null;
+  } catch {
+    /* Cannot tell — show it again. Repeating a one-screen introduction is
+       a far smaller failure than never showing one. */
+    return false;
+  }
+}
+
+function markWhatsNewSeen() {
+  const store = whatsNewStore();
+  if (!store) return;
+  try {
+    store.setItem(WHATS_NEW_KEY, "1");
+  } catch {
+    /* Out of quota, or private mode. Next visit introduces it again. */
+  }
+}
+
+/**
+ * The card's own "New" tag.
+ *
+ * It rides state.whatsNew, not storage: read the introduction and the tag
+ * can stay for the rest of this session, but the next visit is not new any
+ * more and the tag is gone. (The card re-renders on every refresh, so the
+ * tag has to be re-decided each time rather than toggled once.)
+ */
+function paintWhatsNewBadge() {
+  const badge = document.getElementById("moneyCompareNew");
+  if (badge) badge.hidden = !state.whatsNew;
+}
+
+function openWhatsNew() {
+  if (!state.whatsNew) return;
+  const overlay = document.getElementById("ownWhatsNew");
+  if (!overlay || overlay.classList.contains("is-open")) return;
+  openModal(overlay);
+  /* openModal focuses the first focusable, which here is "Got it". The
+     button worth pressing is "Show me", so it takes the focus instead. */
+  const primary = document.getElementById("ownWhatsNewShow");
+  if (primary) window.setTimeout(() => primary.focus({ preventScroll: true }), 120);
+}
+
+/**
+ * Close the introduction and remember it.
+ *
+ * `show` is "Show me": the screen moves to the card it was talking about.
+ * Every other exit — the cross, the backdrop, Escape, "Got it" — counts as
+ * read, because a prompt that comes back after a deliberate skip is worse
+ * than no prompt at all.
+ */
+function dismissWhatsNew({ show = false } = {}) {
+  const overlay = document.getElementById("ownWhatsNew");
+  if (overlay) closeModal(overlay);
+  markWhatsNewSeen();
+  if (show) revealMonthCompare();
+}
+
+/** Put the month-vs-month card on screen and give it one short ring. */
+async function revealMonthCompare() {
+  const card = document.getElementById("moneyCompareCard");
+  if (!card) return;
+  if (state.tab !== "money") {
+    try {
+      await activateTab("money");
+    } catch {
+      /* The pane's own error toast already says what went wrong. */
+    }
+  }
+  /* No comparison to draw (last month was empty) — point at the month
+     figures the card would have sat under, rather than at a hidden card. */
+  const target = card.hidden ? document.getElementById("monthTiles") : card;
+  if (!target) return;
+  target.scrollIntoView({ behavior: "smooth", block: "center" });
+  target.classList.remove("own-spotlit");
+  void target.offsetWidth;
+  target.classList.add("own-spotlit");
+  window.setTimeout(() => target.classList.remove("own-spotlit"), 2600);
+}
+
+function wireWhatsNew() {
+  const overlay = document.getElementById("ownWhatsNew");
+  if (!overlay) return;
+  document.getElementById("ownWhatsNewClose")?.addEventListener("click", () => dismissWhatsNew());
+  document.getElementById("ownWhatsNewLater")?.addEventListener("click", () => dismissWhatsNew());
+  document.getElementById("ownWhatsNewShow")?.addEventListener("click", () => dismissWhatsNew({ show: true }));
+  overlay.addEventListener("click", (event) => {
+    if (event.target === overlay) dismissWhatsNew();
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && overlay.classList.contains("is-open")) dismissWhatsNew();
+  });
+}
+
+/**
+ * Show the introduction, after the screen has settled.
+ *
+ * The install offer opens over this same pane on a first visit, and two
+ * dialogs stacked on one another read as a bug — so this waits for the
+ * screen to be clear. It waits a bounded number of times: a visit that
+ * ends with the offer still open simply keeps the introduction for the
+ * next one, since nothing has been marked as seen.
+ */
+function scheduleWhatsNew(tries = 0) {
+  if (!state.whatsNew) return;
+  if (document.querySelector(".modal-overlay.is-open")) {
+    if (tries < 60) window.setTimeout(() => scheduleWhatsNew(tries + 1), 1000);
+    return;
+  }
+  window.setTimeout(openWhatsNew, tries ? 200 : 800);
 }
 
 let milestoneBannerTimer = 0;
@@ -1186,6 +1338,7 @@ function renderMonthCompare({ gross, prevGross, prevMonth, throughDay, prevRecor
     return;
   }
   card.hidden = false;
+  paintWhatsNewBadge();
 
   document.getElementById("moneyCompareNowName").textContent =
     monthLabel(currentYearMonth()) + " so far";
