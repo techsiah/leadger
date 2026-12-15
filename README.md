@@ -632,7 +632,7 @@ gate, not a page.
 
 | Chip | What it answers |
 |---|---|
-| **Money** | Today's taken, collected, due, expenses and net — then the same five for the month to date |
+| **Money** | Today's taken, collected, due, expenses and net — then the same five for the month to date, plus last month at the same point |
 | **Month** | Which days this month contains, what each day took and netted, and which days have nothing on them |
 | **Day** | Any date: open or close it, then check that its head adds up |
 | **Shop** | The service catalog (name, rate, archive) and the browsers allowed to open the ledger |
@@ -640,6 +640,13 @@ gate, not a page.
 **Everything is folded off day heads,** not summed from sales, so a month costs one query
 rather than a read per sale. A day that has not been recorded shows as *nothing*, never as
 a zero — the difference matters when you are looking for the gap.
+
+**Month vs month is like for like.** Under the month tiles, two bars share one scale: this
+month's sales booked so far, and last month's up to the same day number — never a
+half-lived month against a finished one. The pill beside the heading carries the rupee gap
+and the percentage, green ahead and red behind, and the card hides itself when last month
+had nothing recorded by this point. The hero's delta line uses the same span, so the two
+figures cannot tell different stories.
 
 **Month gaps are found, not hidden.** A finished month is scanned whole; a past month used
 to be scanned only as far as its last recorded day, which quietly declared every later day

@@ -202,6 +202,32 @@
                     <div class="stat-card stat-span-2 stat-net fin-skel-card" aria-hidden="true"><span class="skel fin-skel-kicker"></span><span class="skel fin-skel-val"></span></div>
                   </div>
 
+                  <!-- Last month at the same point. Two bars, one scale:
+                       the owner reads the gap before reading the numbers. -->
+                  <div class="fin-card own-compare" id="moneyCompareCard" hidden>
+                    <div class="fin-sectionhead">
+                      <span class="own-receipt-label" style="margin:0;">Month vs month</span>
+                      <span class="own-compare-pill" id="moneyCompareDelta" hidden></span>
+                    </div>
+                    <p class="own-compare-sub" id="moneyCompareSub"></p>
+                    <div class="own-compare-list">
+                      <div class="own-compare-row is-now">
+                        <div class="own-compare-line">
+                          <span class="own-compare-name" id="moneyCompareNowName"></span>
+                          <strong class="own-compare-amt" id="moneyCompareNowAmt"></strong>
+                        </div>
+                        <div class="own-compare-track"><span class="own-compare-fill is-now" id="moneyCompareNowBar"></span></div>
+                      </div>
+                      <div class="own-compare-row is-prev">
+                        <div class="own-compare-line">
+                          <span class="own-compare-name" id="moneyComparePrevName"></span>
+                          <strong class="own-compare-amt" id="moneyComparePrevAmt"></strong>
+                        </div>
+                        <div class="own-compare-track"><span class="own-compare-fill is-prev" id="moneyComparePrevBar"></span></div>
+                      </div>
+                    </div>
+                  </div>
+
                   <div class="fin-card">
                     <div class="fin-sectionhead">
                       <span class="own-receipt-label" style="margin:0;">Accounts &middot; How it was paid</span>

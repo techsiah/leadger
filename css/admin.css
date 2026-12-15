@@ -3080,3 +3080,101 @@ body[data-page="admin"] .fin-milestone-badge.is-next {
   background: #f5f6ff;
   color: var(--fin-primary);
 }
+
+/* ---------- Month vs month: two bars, one scale ---------- */
+
+body[data-page="admin"] .own-compare {
+  padding: 16px 16px 18px;
+}
+
+body[data-page="admin"] .own-compare[hidden] {
+  display: none;
+}
+
+body[data-page="admin"] .own-compare-sub {
+  margin: 2px 0 14px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--fin-muted);
+}
+
+body[data-page="admin"] .own-compare-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+body[data-page="admin"] .own-compare-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 7px;
+}
+
+body[data-page="admin"] .own-compare-name {
+  min-width: 0;
+  font-size: 0.76rem;
+  font-weight: 800;
+  color: var(--fin-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+body[data-page="admin"] .own-compare-amt {
+  font-size: 1rem;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  color: var(--fin-muted);
+  white-space: nowrap;
+}
+
+body[data-page="admin"] .own-compare-row.is-now .own-compare-name,
+body[data-page="admin"] .own-compare-row.is-now .own-compare-amt {
+  color: var(--fin-ink);
+}
+
+body[data-page="admin"] .own-compare-track {
+  height: 10px;
+  border-radius: 999px;
+  background: var(--fin-track);
+  overflow: hidden;
+}
+
+body[data-page="admin"] .own-compare-fill {
+  display: block;
+  width: 0;
+  height: 100%;
+  border-radius: inherit;
+  transition: width 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+body[data-page="admin"] .own-compare-fill.is-now {
+  background: linear-gradient(90deg, var(--fin-primary) 0%, #818cf8 100%);
+}
+
+body[data-page="admin"] .own-compare-fill.is-prev {
+  background: linear-gradient(90deg, #c3c9ea 0%, #dfe3f5 100%);
+}
+
+body[data-page="admin"] .own-compare-pill {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  background: #f2f4f9;
+  color: var(--fin-muted);
+  white-space: nowrap;
+}
+
+body[data-page="admin"] .own-compare-pill.is-up {
+  background: #e8f7f0;
+  color: #12805c;
+}
+
+body[data-page="admin"] .own-compare-pill.is-down {
+  background: #fdecea;
+  color: #c0392b;
+}

@@ -54,6 +54,7 @@ import {
   monthLabel,
   monthBounds,
   dayCellLabel,
+  headTotalsThroughDay,
 } from "./calendar.js";
 import { DAY_STATE } from "./day-heads.js";
 import {
@@ -957,8 +958,9 @@ async function loadMoney(force) {
   const [summary, heads, prevHeads] = await Promise.all([
     fetchTodaySummary(todayKey, { force }),
     fetchMonthHeads({ yearMonth: thisMonth, force }),
-    /* Decorative only: it feeds the hero's "vs last month" line, so a
-       failure hides that line instead of failing the pane. */
+    /* Decorative: it feeds the hero's "vs last month" line and the
+       month-vs-month card, so a failure hides those instead of failing
+       the pane. */
     fetchMonthHeads({ yearMonth: prevMonth, force }).catch(() => ({})),
   ]);
 
@@ -1016,16 +1018,19 @@ async function loadMoney(force) {
     card += Number(c.cardPaise) || 0;
   }
 
-  /* Last month's collections, for the hero's delta line. Heads only, so
-     this is one cached ranged read and no sale is ever opened. */
-  let prevCollected = 0;
-  let prevRecorded = false;
-  for (const key of Object.keys(prevHeads || {})) {
-    if (!isValidDateKey(key)) continue;
-    prevRecorded = true;
-    const c = (prevHeads[key] && prevHeads[key].counters) || {};
-    prevCollected += Number(c.collectedPaise) || 0;
-  }
+  /* Last month at the SAME point: on the 15th, this month has fifteen days
+     behind it, so last month is read to its 15th rather than to its end.
+     Comparing a half-lived month with a finished one would read as a
+     collapse every month until the last day. Heads only, so this is one
+     cached ranged read and no sale is ever opened. */
+  const throughDay = Math.min(
+    Number(todayKey.slice(8, 10)),
+    (monthBounds(prevMonth) || {}).days || 31,
+  );
+  const prevSameSpan = headTotalsThroughDay(prevHeads, throughDay);
+  const prevCollected = prevSameSpan.collectedPaise;
+  const prevGross = prevSameSpan.grossPaise;
+  const prevRecorded = prevSameSpan.days > 0;
 
   /* Expenses for the month-to-date. One ranged Realtime Database query
      over the day's buckets; it reaches a past month too, which is what
@@ -1065,8 +1070,13 @@ async function loadMoney(force) {
       },
     );
 
+  /* The visual comparison sits with the month it belongs to, not in the
+     hero: the hero is one number, and this needs two. */
+  renderMonthCompare({ gross, prevGross, prevMonth, throughDay, prevRecorded });
+
   const notes = [];
   notes.push("Everything here is read from the day heads, so a day that has not been recorded shows as nothing rather than as a zero.");
+  notes.push("Month vs month compares sales booked up to today's day number in both months, so a half-lived month is never read against a finished one.");
   if (!todayExpensesKnown) {
     notes.push("Today's expenses could not be read, so today's net is left out rather than shown too high.");
   }
@@ -1125,7 +1135,7 @@ function renderMoneyGreeting() {
 
 /**
  * The hero figure: this month's net, with the change against last
- * month's collections underneath it.
+ * month's collections at the same point in the month underneath it.
  *
  * The net is derived from the expenses total, so an unreadable
  * expenses leg withholds the figure — same guard as the tiles, one
@@ -1152,7 +1162,62 @@ function renderMoneyHero({ collected, expensesKnown, monthExpenses, prevCollecte
   const up = pct >= 0;
   delta.hidden = false;
   delta.className = "own-hero-delta " + (up ? "is-up" : "is-down");
-  delta.textContent = (up ? "+" : "−") + Math.abs(pct).toFixed(1) + "% vs last month";
+  delta.textContent = (up ? "+" : "−") + Math.abs(pct).toFixed(1) + "% vs last month to date";
+}
+
+/**
+ * Month vs month, drawn as two bars on one scale.
+ *
+ * Both rows are the same span (up to today's day number) and the same
+ * measure (sales booked), so the bars answer "are we up on last month?"
+ * without the reader doing the day arithmetic. The scale is shared and
+ * the longer bar always fills it — two independent 100% bars would look
+ * identical whatever the amounts were.
+ *
+ * Hidden when last month has nothing recorded by this point: there is no
+ * comparison to draw, and a row reading ₹0 would be taken for a month of
+ * no trade rather than a month the books never saw.
+ */
+function renderMonthCompare({ gross, prevGross, prevMonth, throughDay, prevRecorded }) {
+  const card = document.getElementById("moneyCompareCard");
+  if (!card) return;
+  if (!prevRecorded) {
+    card.hidden = true;
+    return;
+  }
+  card.hidden = false;
+
+  document.getElementById("moneyCompareNowName").textContent =
+    monthLabel(currentYearMonth()) + " so far";
+  document.getElementById("moneyComparePrevName").textContent =
+    monthLabel(prevMonth) + " up to day " + throughDay;
+  document.getElementById("moneyCompareNowAmt").textContent = formatINR(gross);
+  document.getElementById("moneyComparePrevAmt").textContent = formatINR(prevGross);
+  document.getElementById("moneyCompareSub").textContent =
+    "Both months up to day " + throughDay + ", sales booked — the taller bar is the better month.";
+
+  const max = Math.max(gross, prevGross, 1);
+  document.getElementById("moneyCompareNowBar").style.width = Math.round((gross / max) * 100) + "%";
+  document.getElementById("moneyComparePrevBar").style.width = Math.round((prevGross / max) * 100) + "%";
+
+  const delta = document.getElementById("moneyCompareDelta");
+  if (!delta) return;
+  if (!(prevGross > 0)) {
+    delta.hidden = true;
+    return;
+  }
+  const diff = gross - prevGross;
+  delta.hidden = false;
+  if (diff === 0) {
+    delta.className = "own-compare-pill";
+    delta.textContent = "Level with last month";
+    return;
+  }
+  const up = diff > 0;
+  delta.className = "own-compare-pill " + (up ? "is-up" : "is-down");
+  delta.textContent =
+    (up ? "+" : "\u2212") + formatINR(Math.abs(diff)) + " \u00b7 " +
+    Math.abs((diff / prevGross) * 100).toFixed(1) + "%";
 }
 
 /** In-hand vs spent, as two glass cells inside the hero. */

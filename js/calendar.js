@@ -491,6 +491,42 @@ export function cellsThroughDay(cells, throughDay) {
 }
 
 /**
+ * Fold one month's day heads into money, counting only days up to a point.
+ *
+ * This is the owner console's "last month so far": the heads it already
+ * read for the month, cut off at the same day number as the month on
+ * screen, so two half-lived periods are what get compared. The cut-off is
+ * the whole point — summing the finished previous month and setting it
+ * beside a month in progress makes every month look like a collapse.
+ *
+ * Unreadable keys and counters contribute nothing rather than NaN: a
+ * comparison that cannot be vouched for must not move the figures.
+ *
+ * @param {object} heads  dateKey -> { counters } as fetchMonthHeads() returns
+ * @param {number} throughDay  day of the month, 1–31; 0 means nothing
+ * @returns {{grossPaise: number, collectedPaise: number, duePaise: number,
+ *            txnCount: number, days: number}}
+ */
+export function headTotalsThroughDay(heads, throughDay) {
+  const totals = { grossPaise: 0, collectedPaise: 0, duePaise: 0, txnCount: 0, days: 0 };
+  const limit = Math.trunc(Number(throughDay) || 0);
+  if (limit <= 0) return totals;
+  const table = heads && typeof heads === "object" ? heads : {};
+  for (const [key, head] of Object.entries(table)) {
+    if (!isValidDateKey(key)) continue;
+    if (Number(key.slice(8, 10)) > limit) continue;
+    const counters = head && typeof head.counters === "object" ? head.counters : head;
+    if (!counters || typeof counters !== "object") continue;
+    totals.days += 1;
+    totals.grossPaise += toCount(counters.grossPaise) || 0;
+    totals.collectedPaise += toCount(counters.collectedPaise) || 0;
+    totals.duePaise += toCount(counters.duePaise) || 0;
+    totals.txnCount += toCount(counters.txnCount) || 0;
+  }
+  return totals;
+}
+
+/**
  * Past days of the month with nothing recorded, oldest first.
  *
  * Capped, because the answer to "which days did I miss?" is useless if

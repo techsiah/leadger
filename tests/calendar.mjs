@@ -28,6 +28,7 @@ import {
   monthTotals,
   comparisonSpan,
   cellsThroughDay,
+  headTotalsThroughDay,
   missedDays,
   dateKeyFromSearch,
 } from "../js/calendar.js";
@@ -489,6 +490,36 @@ test("cellsThroughDay: this month's days only, up to the same day as last month"
 
   assert.deepEqual(cellsThroughDay(cells, 0), []);
   assert.deepEqual(cellsThroughDay(null, 15), []);
+});
+
+test("headTotalsThroughDay: the same days of last month, and nothing after them", () => {
+  const heads = {
+    "2026-11-01": { counters: { txnCount: 2, grossPaise: 30000, collectedPaise: 20000, duePaise: 10000 } },
+    "2026-11-15": { counters: { txnCount: 1, grossPaise: 10000, collectedPaise: 10000, duePaise: 0 } },
+    /* After the 15th: present in the month, outside the comparison. */
+    "2026-11-16": { counters: { txnCount: 9, grossPaise: 99999, collectedPaise: 99999, duePaise: 0 } },
+    /* Junk that a damaged document could carry. */
+    "2026-11-xx": { counters: { grossPaise: 50000, collectedPaise: 50000, duePaise: 0 } },
+    "2026-11-10": { counters: { grossPaise: "nonsense", collectedPaise: null, duePaise: undefined, txnCount: -1 } },
+    yearMonth: "2026-11",
+    monthStart: "2026-11-01",
+  };
+
+  const t = headTotalsThroughDay(heads, 15);
+  assert.equal(t.grossPaise, 30000 + 10000 + 0);
+  assert.equal(t.collectedPaise, 20000 + 10000 + 0);
+  assert.equal(t.duePaise, 10000);
+  assert.equal(t.txnCount, 2 + 1 + 0);
+  assert.equal(t.days, 3, "the 1st, the 10th (unreadable, still a day) and the 15th");
+
+  assert.deepEqual(headTotalsThroughDay(heads, 0), {
+    grossPaise: 0,
+    collectedPaise: 0,
+    duePaise: 0,
+    txnCount: 0,
+    days: 0,
+  });
+  assert.deepEqual(headTotalsThroughDay(null, 15).days, 0);
 });
 
 test("missedDays: the past days with nothing on them, oldest first and capped", () => {

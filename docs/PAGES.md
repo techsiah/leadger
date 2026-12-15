@@ -222,10 +222,16 @@ day-close never sits one tap from sale entry. The HTML is a 315-line shell.
 | **Shop** | What do we sell, and who may open the ledger? | service catalog · access grants |
 
 **Money** opens with a greeting over the month's hero net, with the change
-against last month's collections underneath it, then today's tiles and the
+against last month's collections at the same point in the month underneath it,
+then today's tiles and the
 month-to-date tiles. The hero is a deep-green card: in-hand vs spent glass
 cells and a 14-day collections sparkline (amber today, blue recorded days,
-ghosts for gaps), all drawn from heads already in hand. Below them sit the collection mix (cash / UPI / card /
+ghosts for gaps), all drawn from heads already in hand. Below the month tiles
+sits **Month vs month**: this month's sales booked so far against last month's
+up to the same day number, as two bars on one scale with a delta pill
+(`+₹1,240 · 6.8%`; green ahead, red behind), drawn from the same previous-month
+heads the hero's delta already reads. It hides itself when last month has
+nothing recorded by this point. Below them sit the collection mix (cash / UPI / card /
 due with each one's share) and the spending overview: a donut of the month's
 expenses by their own category field with budget-style bars. Every figure is
 folded off day heads rather than summed from sales, so it costs one query per
