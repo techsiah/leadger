@@ -569,6 +569,32 @@ function setPaymentMethod(method) {
   updateTotal();
 }
 
+/* Field types where a letter is a letter and must never be a shortcut:
+   the customer's name, the service search, the new service's name. A
+   number field (quantity, rate, the new service's rate) is the opposite —
+   `c` or `u` typed there was never a price, so the key picks the method
+   instead of dropping a letter into the amount. */
+const LETTER_TYPES = new Set(["text", "search", "email", "url", "password", "tel"]);
+
+/**
+ * True when the keystroke belongs to the field rather than the form.
+ *
+ * `inputmode="decimal"` wins over `type="text"`: the rate box is a text
+ * input on purpose (it accepts "70.50"), but it is still a number as far
+ * as the keyboard is concerned.
+ */
+function isLetterField(el) {
+  if (!el) return false;
+  if (el.isContentEditable) return true;
+  const tag = (el.tagName || "").toLowerCase();
+  if (tag === "textarea" || tag === "select") return true;
+  if (tag !== "input") return false;
+  const mode = (el.getAttribute("inputmode") || "").toLowerCase();
+  if (mode === "numeric" || mode === "decimal") return false;
+  const type = (el.getAttribute("type") || "text").toLowerCase();
+  return LETTER_TYPES.has(type);
+}
+
 function wire(root) {
   const addBox = root.querySelector("#addServiceBox");
 
@@ -622,16 +648,17 @@ function wire(root) {
   /* Letter keys pick the method, so a sale can be entered without
      reaching for the mouse between the rate and the save button. Only
      while this dialog is the one on top, and never while a keystroke is
-     going into a field: typing "c" in the customer name or the service
-     search must still type a "c". */
+     going into a name or search field: typing "c" in the customer name
+     or the service box must still type a "c". The amount and quantity
+     fields are deliberately NOT exempt — a letter there is never a
+     number, so it picks the method and is kept out of the value. */
   document.addEventListener("keydown", (event) => {
     if (event.ctrlKey || event.metaKey || event.altKey) return;
     if (!root.classList.contains("is-open")) return;
     const openModals = document.querySelectorAll(".modal-overlay.is-open");
     if (openModals.length && openModals[openModals.length - 1] !== root) return;
     if (event.key.length !== 1) return;
-    const target = event.target;
-    if (target && (target.isContentEditable || /^(input|textarea|select)$/i.test(target.tagName || ""))) return;
+    if (isLetterField(event.target)) return;
     const method = METHOD_KEYS[event.key.toLowerCase()];
     if (!method) return;
     event.preventDefault();

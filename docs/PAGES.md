@@ -368,7 +368,7 @@ the closest services as chips, `Add it as a service`, `Hide`. Choosing any servi
 | <kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>Shift</kbd>+<kbd>N</kbd> | Scan a receipt | `js/image-receipt.js` at module load |
 | <kbd>Esc</kbd> | Close the topmost overlay, else the sidebar | `js/app.js`, document level |
 | <kbd>↑</kbd> <kbd>↓</kbd> <kbd>Home</kbd> <kbd>End</kbd> <kbd>Enter</kbd> <kbd>Tab</kbd> | Service picker navigation and commit | `js/service-picker.js` |
-| <kbd>C</kbd> <kbd>U</kbd> <kbd>R</kbd> <kbd>D</kbd> | Payment method in the sale dialog: Cash · UPI · Card · Due — ignored while typing in a field | `js/sale-form.js` |
+| <kbd>C</kbd> <kbd>U</kbd> <kbd>R</kbd> <kbd>D</kbd> | Payment method in the sale dialog: Cash · UPI · Card · Due — never typed into quantity/rate; ignored in name/search fields | `js/sale-form.js` |
 | <kbd>Enter</kbd> / <kbd>Space</kbd> | Open the file picker from the drop zone | `js/image-receipt.js` |
 
 ---

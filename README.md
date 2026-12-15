@@ -338,7 +338,7 @@ flowchart TD
 | <kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>Shift</kbd>+<kbd>N</kbd> | Scan a receipt | `js/image-receipt.js` (module load) |
 | <kbd>Esc</kbd> | Close the topmost overlay, else the mobile sidebar | `js/app.js` |
 | <kbd>↑</kbd><kbd>↓</kbd> <kbd>Home</kbd> <kbd>End</kbd> <kbd>Enter</kbd> <kbd>Tab</kbd> | Navigate / choose / commit inside the service picker | `js/service-picker.js` |
-| <kbd>C</kbd> <kbd>U</kbd> <kbd>R</kbd> <kbd>D</kbd> | Payment method in the sale dialog — Cash · UPI · Card · Due (not while typing in a field) | `js/sale-form.js` |
+| <kbd>C</kbd> <kbd>U</kbd> <kbd>R</kbd> <kbd>D</kbd> | Payment method in the sale dialog — Cash · UPI · Card · Due (works from quantity/rate, never typed there; ignored in name/search fields) | `js/sale-form.js` |
 | <kbd>Enter</kbd> / <kbd>Space</kbd> | Open the file picker from the receipt drop zone | `js/image-receipt.js` |
 
 ---
