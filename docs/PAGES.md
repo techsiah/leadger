@@ -129,8 +129,8 @@ midnight.
 
 Imports `fetchMonthHeads`, `isNetworkError`, `dayHeading`, `initAppShell`, `openSaleForm`,
 `onSaleRecorded`, and from `js/calendar.js`: `DAY_STATUS`, `WEEKDAY_LABELS`, `buildGrid`,
-`monthBounds`, `monthLabel`, `currentYearMonth`, `shiftMonth`, `monthTotals`, `missedDays`,
-`dayCellLabel`, `dateKeyFromSearch`, `writeDateToSearch`.
+`monthBounds`, `monthLabel`, `currentYearMonth`, `shiftMonth`, `monthTotals`, `comparisonSpan`,
+`cellsThroughDay`, `missedDays`, `dayCellLabel`, `dateKeyFromSearch`, `writeDateToSearch`.
 
 | Element | Purpose |
 |---|---|
@@ -140,7 +140,7 @@ Imports `fetchMonthHeads`, `isNetworkError`, `dayHeading`, `initAppShell`, `open
 | `#calThisMonth` | This month |
 | `#calRefresh` | `Refresh this month` → `loadMonth({ force: true })` |
 | `#calGrid` | `role="grid"`, `aria-label="Month at a glance"` |
-| `#calSummary` | month gross · sale count · days recorded · days to fill |
+| `#calSummary` | month gross · sale count · days recorded · days to fill · last month at the same point |
 | `#calMissed` | catch-up panel, `MISSED_LIST_LIMIT = 8` |
 | `.cal-cell[data-day]` | link to `ledger.html?date=` + optional `[data-add-day]` `+` |
 

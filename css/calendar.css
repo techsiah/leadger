@@ -375,6 +375,43 @@
 .cal-stat.is-warn .cal-stat-value { color: var(--color-warning); }
 .cal-stat.is-good .cal-stat-value { color: #2f7a4c; }
 
+/* ---------- Last-month comparison ---------- */
+/* One line under the stats: the delta as a pill, then the sentence that
+   names what it is being compared with. Green/red are the same two the
+   stat colours already use, so the line reads as money, not as a warning. */
+.cal-compare {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-top: 0.85rem;
+  font-size: 0.85rem;
+  color: var(--color-text-soft);
+}
+
+.cal-compare-pill {
+  display: inline-flex;
+  align-items: baseline;
+  border-radius: 999px;
+  padding: 0.1rem 0.55rem;
+  font-size: 0.78rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  background: var(--color-border);
+  color: var(--color-text-soft);
+  white-space: nowrap;
+}
+
+.cal-compare.is-ahead .cal-compare-pill {
+  background: #e6f4ea;
+  color: #2f7a4c;
+}
+
+.cal-compare.is-behind .cal-compare-pill {
+  background: #fdecea;
+  color: var(--color-danger);
+}
+
 .cal-summary-note {
   margin-top: 0.85rem;
   padding-top: 0.85rem;

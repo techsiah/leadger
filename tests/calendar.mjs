@@ -26,6 +26,8 @@ import {
   dayCellLabel,
   buildGrid,
   monthTotals,
+  comparisonSpan,
+  cellsThroughDay,
   missedDays,
   dateKeyFromSearch,
 } from "../js/calendar.js";
@@ -449,6 +451,44 @@ test("monthTotals: tolerates junk instead of adding NaN to the month", () => {
 
   assert.equal(t.grossPaise, 0);
   assert.equal(Number.isFinite(t.grossPaise), true);
+});
+
+test("comparisonSpan: a month being lived is compared up to today, a finished one whole", () => {
+  assert.deepEqual(comparisonSpan("2026-12", "2026-12-15"), {
+    throughDay: 15,
+    isCurrentMonth: true,
+  });
+
+  /* November is behind December, so its whole 30 days are the fair span —
+     not the 15 days December has lived so far. */
+  assert.deepEqual(comparisonSpan("2026-11", "2026-12-15"), {
+    throughDay: 30,
+    isCurrentMonth: false,
+  });
+
+  assert.equal(comparisonSpan("not-a-month", "2026-12-15"), null);
+});
+
+test("cellsThroughDay: this month's days only, up to the same day as last month", () => {
+  const heads = {
+    "2026-11-01": head({ txnCount: 1, grossPaise: 10000, collectedPaise: 10000, duePaise: 0 }),
+    /* The 20th is beyond day 15 and must not join the comparison. */
+    "2026-11-20": head({ txnCount: 1, grossPaise: 90000, collectedPaise: 90000, duePaise: 0 }),
+  };
+  const cells = buildGrid({ yearMonth: "2026-11", heads, todayKey: "2026-12-15" });
+  const through = cellsThroughDay(cells, 15);
+
+  assert.ok(through.length > 0);
+  assert.ok(through.every((c) => c.inMonth), "the grey leading cells never carry another month");
+  assert.ok(through.every((c) => Number(c.dateKey.slice(8, 10)) <= 15));
+  assert.ok(through.some((c) => c.dateKey === "2026-11-15"));
+  assert.ok(!through.some((c) => c.dateKey === "2026-11-16"));
+
+  const t = monthTotals(through);
+  assert.equal(t.grossPaise, 10000, "the 20th is outside the same-point span");
+
+  assert.deepEqual(cellsThroughDay(cells, 0), []);
+  assert.deepEqual(cellsThroughDay(null, 15), []);
 });
 
 test("missedDays: the past days with nothing on them, oldest first and capped", () => {

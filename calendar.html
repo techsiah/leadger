@@ -157,6 +157,8 @@
       currentYearMonth,
       shiftMonth,
       monthTotals,
+      comparisonSpan,
+      cellsThroughDay,
       missedDays,
       dayCellLabel,
     } from "./js/calendar.js";
@@ -174,6 +176,11 @@
     let yearMonth = currentYearMonth();
     let cells = [];
     let loadError = null;
+    /* The month before the one on screen, drawn onto its own grid so the
+       summary can answer "how much by this date last month?". Null when
+       that read failed or there is no previous month: the comparison is
+       then left out rather than guessed. */
+    let prevMonthData = null;
     /* Newest read wins; an older read that lands late is discarded. */
     let loadToken = 0;
     /* Whether TODAY is marked off. Kept beside the month on screen so the
@@ -361,6 +368,7 @@
       }
 
       const t = monthTotals(cells);
+      const compare = monthComparison(t);
       box.innerHTML =
         '<div class="card cal-summary-card">' +
           '<div class="cal-stats">' +
@@ -373,11 +381,82 @@
               t.daysRecorded + " of " + t.daysInMonth,
               t.daysMissed ? "is-warn" : "is-good"
             ) +
+            (compare
+              ? statCell(
+                  compare.span.isCurrentMonth ? "Last month to date" : "Previous month",
+                  formatINR(compare.prevTotals.grossPaise)
+                )
+              : "") +
           "</div>" +
+          (compare ? comparisonMarkup(compare) : "") +
           '<div class="cal-summary-note">' + summaryNote(t) + "</div>" +
         "</div>";
 
       renderMissed(missedBox, t);
+    }
+
+    /**
+     * This month so far, against the same point last month.
+     *
+     * The like-for-like span is decided by `comparisonSpan`: today's day
+     * number for the month being lived, the whole month for one that is
+     * finished. The previous month is held to the same span, because
+     * comparing fifteen days with thirty-one would always look like a
+     * collapse.
+     *
+     * Offered only when last month has something recorded. An empty month
+     * has no "how much": printing ₹0 would read as a month of no sales,
+     * which is a different and much worse claim than "nothing was written
+     * up".
+     */
+    function monthComparison(totals) {
+      if (!prevMonthData) return null;
+      const span = comparisonSpan(yearMonth, todayKolkata());
+      if (!span) return null;
+      const prevTotals = monthTotals(cellsThroughDay(prevMonthData.cells, span.throughDay));
+      if (!prevTotals.daysRecorded) return null;
+      return {
+        span,
+        prevTotals,
+        prevLabel: monthLabel(prevMonthData.yearMonth),
+        diffPaise: totals.grossPaise - prevTotals.grossPaise,
+      };
+    }
+
+    /**
+     * The sentence under the stats: ahead, behind or level.
+     *
+     * `formatINR` is escaped like every other figure this page prints —
+     * the amount is the app's own string, but the page's rule is that no
+     * value goes in unescaped, and keeping it uniform is what makes that
+     * checkable.
+     */
+    function comparisonMarkup({ span, prevLabel, diffPaise }) {
+      const at = span.isCurrentMonth
+        ? " at the same point in the month (day " + span.throughDay + ")."
+        : " across the full month.";
+
+      if (diffPaise === 0) {
+        return (
+          '<div class="cal-compare">' +
+            '<span class="cal-compare-pill">Level</span>' +
+            "<span>" + escapeHtml("Level with " + prevLabel + at) + "</span>" +
+          "</div>"
+        );
+      }
+
+      const ahead = diffPaise > 0;
+      const amount = formatINR(Math.abs(diffPaise));
+      return (
+        '<div class="cal-compare ' + (ahead ? "is-ahead" : "is-behind") + '">' +
+          '<span class="cal-compare-pill">' +
+            (ahead ? "+" : "\u2212") + escapeHtml(amount) +
+          "</span>" +
+          "<span>" +
+            escapeHtml((ahead ? "Ahead of " : "Behind ") + prevLabel + at) +
+          "</span>" +
+        "</div>"
+      );
     }
 
     /**
@@ -450,6 +529,7 @@
       const token = ++loadToken;
       loadError = null;
       const requested = yearMonth;
+      const previous = shiftMonth(requested, -1);
       renderSkeleton();
 
       try {
@@ -457,17 +537,33 @@
          grid is drawn from one moment: a day taken off on another device
          must not appear worked for the length of a second query. A failed
          leave read falls back to an empty map, which draws the month as it
-         looked before leave existed rather than hiding the whole grid. */
-        const [heads, leaves] = await Promise.all([
+         looked before leave existed rather than hiding the whole grid.
+
+         The month before rides along for the summary's comparison line.
+         It is one cached ranged read of at most 31 heads — the same shape
+         the Owner console's Money pane already pays for — and a failure
+         only hides the comparison, because the month on screen is the
+         page's job and the comparison is not. */
+        const [heads, leaves, prevHeads] = await Promise.all([
           fetchMonthHeads({ yearMonth: requested, force }),
           fetchMonthLeaves({ yearMonth: requested, force }).catch(() => ({})),
+          previous
+            ? fetchMonthHeads({ yearMonth: previous, force }).catch(() => null)
+            : Promise.resolve(null),
         ]);
         if (!isCurrent(token, requested)) return;
         cells = buildGrid({ yearMonth: requested, heads, leaves, todayKey: todayKolkata() });
+        prevMonthData = prevHeads
+          ? {
+              yearMonth: previous,
+              cells: buildGrid({ yearMonth: previous, heads: prevHeads, todayKey: todayKolkata() }),
+            }
+          : null;
       } catch (err) {
         if (!isCurrent(token, requested)) return;
         console.error("[trustx-ledger] calendar load:", err);
         loadError = err;
+        prevMonthData = null;
         /* The grid is still drawn from an empty head set so the month
            reads as "nothing entered" rather than as a blank page — an
            offline shop must still see which days it owes. */
@@ -627,7 +723,12 @@
        counters, and therefore its cell, come from the server. */
     onSaleRecorded(({ dateKey: saleDate } = {}) => {
       if (!saleDate) return;
-      if (saleDate.slice(0, 7) === yearMonth) loadMonth();
+      const saleMonth = saleDate.slice(0, 7);
+      /* The month on screen changes; so does the comparison when the
+         backfill lands in the month the summary is comparing against. */
+      if (saleMonth === yearMonth || (prevMonthData && saleMonth === prevMonthData.yearMonth)) {
+        loadMonth();
+      }
     });
   </script>
 </body>

@@ -514,6 +514,7 @@ The dashboard reads the day head, which is why the counters must be provably cor
 - **`+` on a day opens the sale form for that day in place** — no navigation, no losing your place in the month
 - `◀ Previous month` · month label (`aria-live`) · `Next month` *(disabled at the current month)* · `This month` · `Refresh this month`
 - **Summary card** — month gross, sale count, days recorded, days still to fill in
+- **Last-month comparison** — the previous month's sales at the same point (day 15 vs day 15), or the whole previous month for a finished one, with an ahead/behind delta
 - **Catch-up panel** — up to 8 missing days, each with its own `+`
 - Day cells link into `ledger.html?date=YYYY-MM-DD`; the ledger writes that key back to the URL
 - Refresh re-reads the month rather than trusting a stale read

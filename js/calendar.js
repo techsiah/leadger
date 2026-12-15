@@ -19,6 +19,7 @@
      shiftMonth("2026-09", -1) -> "2026-08"
      buildGrid({ yearMonth, heads, todayKey }) -> 42 cells
      monthTotals(cells) -> { grossPaise, collectedPaise, duePaise, ... }
+     comparisonSpan("2026-09", "2026-09-15") -> { throughDay: 15, isCurrentMonth: true }
      missedDays(cells) -> ["2026-09-03", ...]
 
    A day with no head is not an error and not a zero-sales day: it is a
@@ -445,6 +446,48 @@ export function monthTotals(cells) {
     if (cell.status === DAY_STATUS.CLOSED) totals.daysClosed += 1;
   }
   return totals;
+}
+
+/**
+ * How much of a month is fair to compare against the month before it.
+ *
+ * A month still being lived is compared up to today: on the 15th, this
+ * month has fifteen days of trading behind it and so did the month
+ * before, which is the only like-for-like reading of "how are we doing
+ * against last month?". A month already finished is compared whole,
+ * because its "so far" is all of it.
+ *
+ * @param {string} yearMonth  `YYYY-MM`
+ * @param {string} [todayKey] today's `dateKey`; defaults to India's today
+ * @returns {{throughDay: number, isCurrentMonth: boolean}|null}
+ */
+export function comparisonSpan(yearMonth, todayKey = "") {
+  const bounds = monthBounds(yearMonth);
+  if (!bounds) return null;
+  const today = isValidDateKey(todayKey) ? todayKey : todayKolkata();
+  const isCurrentMonth = yearMonth === currentYearMonth(today);
+  const throughDay = isCurrentMonth ? Number(today.slice(8, 10)) : bounds.days;
+  return { throughDay, isCurrentMonth };
+}
+
+/**
+ * The in-month cells up to and including `throughDay` of their month.
+ *
+ * Used to hold last month to the same number of trading days as the
+ * month on screen: November's 1st–15th against December's 1st–15th. Days
+ * outside the month are dropped even if they sit within the limit,
+ * because the grey leading cells belong to another month's money.
+ *
+ * @param {Array<object>} cells
+ * @param {number} throughDay  day of the month, 1–31
+ * @returns {Array<object>}
+ */
+export function cellsThroughDay(cells, throughDay) {
+  const limit = Math.trunc(Number(throughDay) || 0);
+  if (limit <= 0) return [];
+  return (Array.isArray(cells) ? cells : []).filter(
+    (cell) => cell && cell.inMonth && Number(cell.dateKey.slice(8, 10)) <= limit
+  );
 }
 
 /**
